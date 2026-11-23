@@ -1,0 +1,219 @@
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.28;
+
+import {Script, console2} from "forge-std/Script.sol";
+
+import {NemesisAlien} from "../contracts/robinhood/NemesisAlien.sol";
+import {AlienData} from "../contracts/robinhood/AlienData.sol";
+import {AlienRenderer} from "../contracts/robinhood/AlienRenderer.sol";
+import {MissionReceiver} from "../contracts/robinhood/MissionReceiver.sol";
+import {NemesisRedeemer} from "../contracts/robinhood/NemesisRedeemer.sol";
+import {MockLZEndpoint} from "../contracts/mocks/MockLZEndpoint.sol";
+import {MockERC721CValidator} from "../contracts/mocks/MockERC721CValidator.sol";
+import {LocalMissionSimulator} from "../contracts/mocks/LocalMissionSimulator.sol";
+import {MissionTypes} from "../contracts/shared/MissionTypes.sol";
+
+/**
+ * @title DeployLocal
+ * @notice Stands up the whole Robinhood-side stack on a local chain (anvil), wires it, stores
+ *         art for `SEED_SUPPLY` tokens, commits a demo trait root and prints everything a
+ *         frontend or a script needs.
+ *
+ * @dev Run against anvil:
+ *
+ *          anvil
+ *          bash scripts/local/install-tokenbound.sh        # ERC-6551 stack at canonical addresses
+ *          forge script script/DeployLocal.s.sol \
+ *              --rpc-url http://127.0.0.1:8545 --broadcast
+ *
+ *      The Alien's `missionReceiver` is pointed at `LocalMissionSimulator`, not at the real
+ *      `MissionReceiver`, because there is no ApeChain side to send messages yet. The real
+ *      receiver is still deployed so its wiring can be exercised; switch with
+ *      `setMissionReceiver` when a transport exists.
+ */
+contract DeployLocal is Script {
+    // Canonical ERC-6551 / Tokenbound addresses on Robinhood Chain. They must stay canonical:
+    // AccountV3 and AccountProxy have their references baked into the runtime bytecode.
+    address internal constant REGISTRY = 0x000000006551c19487814612e58FE06813775758;
+    address internal constant ACCOUNT_PROXY = 0x55266d75D1a14E4572138116aF39863Ed6596E7F;
+    address internal constant ACCOUNT_IMPL = 0x41C8f39463A868d3A88af00cd0fe7102F30E44eC;
+
+    uint32 internal constant APECHAIN_EID = 30312;
+    address internal constant APECHAIN_SENDER = address(0xA9E);
+
+    uint256 internal constant SEED_SUPPLY = 12;
+    uint256 internal constant MAX_SUPPLY = 5_000;
+
+    function run() external {
+        address deployer = msg.sender;
+
+        vm.startBroadcast();
+
+        AlienData data = new AlienData(deployer);
+        AlienRenderer renderer = new AlienRenderer(address(data));
+        MockERC721CValidator validator = new MockERC721CValidator();
+        // On a real network LAYERZERO_ENDPOINT is set and the mock is skipped.
+        address endpointAddr = vm.envOr("LAYERZERO_ENDPOINT", address(0));
+        MockLZEndpoint mockEndpoint;
+        if (endpointAddr == address(0)) {
+            mockEndpoint = new MockLZEndpoint();
+            endpointAddr = address(mockEndpoint);
+        }
+
+        NemesisAlien alien = new NemesisAlien(
+            deployer, MAX_SUPPLY, deployer, 500, address(validator), REGISTRY, ACCOUNT_PROXY, ACCOUNT_IMPL, bytes32(0)
+        );
+
+        uint32 apeEid = uint32(vm.envOr("APECHAIN_EID", uint256(APECHAIN_EID)));
+        MissionReceiver receiver = new MissionReceiver(endpointAddr, deployer, address(alien), apeEid);
+        NemesisRedeemer redeemer = new NemesisRedeemer(address(alien));
+        LocalMissionSimulator sim = new LocalMissionSimulator(address(alien));
+
+        alien.setAlienData(address(data));
+        alien.setRenderer(address(renderer));
+        alien.setMinter(deployer, true);
+        alien.setRedemptionDispatcher(address(receiver));
+        // Local mutations go through the simulator; there is no ApeChain sender yet.
+        alien.setMissionReceiver(address(sim));
+        data.setMutator(address(alien));
+        receiver.setApechainPeer(vm.envOr("APECHAIN_PEER", APECHAIN_SENDER));
+
+        _seedArt(data, SEED_SUPPLY);
+
+        bytes32 root = _commitDemoRoot(alien);
+
+        // Test builds let anyone mint, so testers do not need the deployer key.
+        if (vm.envOr("OPEN_MINT", false)) {
+            alien.setOpenMint(true);
+            alien.setOpenMintCap(uint256(vm.envOr("OPEN_MINT_CAP", uint256(1))));
+        }
+
+        alien.batchMint(deployer, SEED_SUPPLY);
+
+        vm.stopBroadcast();
+
+        console2.log("");
+        console2.log("=== NEMESIS local deployment ===");
+        console2.log("deployer        ", deployer);
+        console2.log("AlienData       ", address(data));
+        console2.log("AlienRenderer   ", address(renderer));
+        console2.log("Validator(721C) ", address(validator));
+        console2.log("NemesisAlien    ", address(alien));
+        console2.log("MissionReceiver ", address(receiver));
+        console2.log("NemesisRedeemer ", address(redeemer));
+        console2.log("LocalSimulator  ", address(sim));
+        console2.log("Endpoint        ", endpointAddr);
+        console2.log("");
+        console2.log("Trait root      ", vm.toString(root));
+        console2.log("Tokens minted   ", SEED_SUPPLY);
+        console2.log("");
+        _writeEnv(data, alien, receiver, deployer, root);
+
+        console2.log("");
+        console2.log("Try:");
+        console2.log("  cast call", address(alien), "--rpc-url http://127.0.0.1:8545 \\");
+        console2.log("    \"tokenURI(uint256)(string)\" 1");
+    }
+
+    // ---------------------------------------------------------------------
+    // Art
+    // ---------------------------------------------------------------------
+
+    /// @dev Deterministic, horizontally symmetric 24x24 sprite so every seeded token renders
+    ///      something recognisable instead of a blank canvas.
+    function _sprite(uint256 seed) internal pure returns (bytes memory px) {
+        px = new bytes(24 * 24 * 3);
+        for (uint256 i = 0; i < 576; i++) {
+            px[i * 3] = 0x0b;
+            px[i * 3 + 1] = 0x0e;
+            px[i * 3 + 2] = 0x14;
+        }
+
+        for (uint256 y = 0; y < 24; y++) {
+            for (uint256 x = 0; x < 12; x++) {
+                uint256 h = uint256(keccak256(abi.encode(seed, x, y)));
+                if (h % 100 >= 42) continue;
+
+                (bytes1 r, bytes1 g, bytes1 b) = _colour(h);
+                uint256 left = (y * 24 + x) * 3;
+                uint256 right = (y * 24 + (23 - x)) * 3;
+                px[left] = r;
+                px[left + 1] = g;
+                px[left + 2] = b;
+                px[right] = r;
+                px[right + 1] = g;
+                px[right + 2] = b;
+            }
+        }
+    }
+
+    function _colour(uint256 h) internal pure returns (bytes1 r, bytes1 g, bytes1 b) {
+        uint8 k = uint8(h >> 8) % 4;
+        if (k == 0) return (0x9b, 0x5d, 0xe5); // violet
+        if (k == 1) return (0x3d, 0xd6, 0x8c); // green
+        if (k == 2) return (0xff, 0x6b, 0x3d); // orange
+        return (0x6c, 0x9f, 0xf5); // blue
+    }
+
+    function _seedArt(AlienData data, uint256 supply) internal {
+        uint256[] memory ids = new uint256[](supply);
+        bytes[] memory pixels = new bytes[](supply);
+        for (uint256 i = 0; i < supply; i++) {
+            ids[i] = i + 1;
+            pixels[i] = _sprite(i + 1);
+        }
+        data.batchStorePixelData(ids, pixels);
+    }
+
+    function _writeEnv(
+        AlienData data,
+        NemesisAlien alien,
+        MissionReceiver receiver,
+        address deployer,
+        bytes32 root
+    ) internal {
+        // Built incrementally: one string.concat with five addresses overflows the stack.
+        string memory out = string.concat("NEXT_PUBLIC_CHAIN_ID=", vm.toString(block.chainid), "\n");
+        out = string.concat(out, "NEXT_PUBLIC_ALIEN=", vm.toString(address(alien)), "\n");
+        out = string.concat(out, "NEXT_PUBLIC_ALIEN_DATA=", vm.toString(address(data)), "\n");
+        out = string.concat(out, "NEXT_PUBLIC_MISSION_RECEIVER=", vm.toString(address(receiver)), "\n");
+        out = string.concat(out, "NEXT_PUBLIC_DEPLOYER=", vm.toString(deployer), "\n");
+        out = string.concat(out, "NEXT_PUBLIC_TRAIT_ROOT=", vm.toString(root), "\n");
+        vm.writeFile("deployments/robinhood.env", out);
+    }
+
+    // ---------------------------------------------------------------------
+    // Sealed trait table (demo)
+    // ---------------------------------------------------------------------
+
+    /// @dev Uses TRAIT_ROOT when the off-chain generator produced a table, otherwise a four-leaf
+    ///      demo root. Either way it is committed before the first mint, which the contract enforces.
+    function _commitDemoRoot(NemesisAlien alien) internal returns (bytes32 root) {
+        bytes32 external_ = vm.envOr("TRAIT_ROOT", bytes32(0));
+        if (external_ != bytes32(0)) {
+            alien.commitTraitRoot(external_);
+            return external_;
+        }
+
+        bytes32 s0 = keccak256("salt.species");
+        bytes32 s1 = keccak256("salt.armor");
+        bytes32 s2 = keccak256("salt.weakness");
+        bytes32 s3 = keccak256("salt.mutation");
+
+        bytes32 l0 = _leaf(1, MissionTypes.SLOT_SPECIES, "Xenomorph", s0);
+        bytes32 l1 = _leaf(1, MissionTypes.SLOT_ARMOR, "Chitin", s1);
+        bytes32 l2 = _leaf(1, MissionTypes.SLOT_WEAKNESS, "Light", s2);
+        bytes32 l3 = _leaf(1, MissionTypes.SLOT_MUTATION, "Stable", s3);
+
+        root = _pair(_pair(l0, l1), _pair(l2, l3));
+        alien.commitTraitRoot(root);
+    }
+
+    function _leaf(uint256 alienId, uint8 slot, string memory value, bytes32 salt) internal pure returns (bytes32) {
+        return keccak256(bytes.concat(keccak256(abi.encode(alienId, slot, value, salt))));
+    }
+
+    function _pair(bytes32 a, bytes32 b) internal pure returns (bytes32) {
+        return a < b ? keccak256(abi.encodePacked(a, b)) : keccak256(abi.encodePacked(b, a));
+    }
+}

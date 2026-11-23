@@ -1,0 +1,117 @@
+# NEMESIS — contracts
+#
+# Everything that touches a chain goes through the Foundry keystore. No private key is read from
+# the environment; `--account` asks for the password when it needs it.
+SHELL := /bin/bash
+.DEFAULT_GOAL := help
+
+ACCOUNT       ?= k2-new
+CURTIS_RPC    ?= https://curtis.rpc.caldera.xyz/http
+RH_RPC        ?= https://rpc.testnet.chain.robinhood.com
+
+CURTIS_ENDPOINT := 0x6c7ab2202c98c4227c5c46f1417d81144da716ff
+RH_ENDPOINT     := 0x3acaaf60502791d199a5a5f0b173d78229ebfe32
+CURTIS_EID      := 40306
+RH_EID          := 40451
+BURN_SINK       := 0x000000000000000000000000000000000000dEaD
+
+# Reads a value written by the deploy scripts. Empty until that side has been deployed.
+env = $(shell grep -h '^NEXT_PUBLIC_$(1)=' deployments/*.env 2>/dev/null | head -1 | cut -d= -f2)
+
+.PHONY: help wallet balances gas build test test-ts table deploy deploy-mocks deploy-apechain \
+        deploy-robinhood peers delegate dvn fund-vault quote fulfill addresses clean
+.PHONY: $(shell seq 1 6 | sed 's/^/activate-/')
+
+help:
+	@grep -hE '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*?## "}{printf "  \033[36m%-18s\033[0m %s\n", $$1, $$2}'
+
+## ---------------------------------------------------------------- setup
+
+wallet: ## show the deployer address for ACCOUNT
+	@cast wallet address --account $(ACCOUNT)
+
+balances: ## APE on Curtis, ETH on Robinhood testnet, GEM in the sink
+	@ADDR=$$(cast wallet address --account $(ACCOUNT)); \
+	echo "deployer $$ADDR"; \
+	echo "curtis   $$(cast balance $$ADDR --rpc-url $(CURTIS_RPC) --ether) APE"; \
+	echo "robinhood $$(cast balance $$ADDR --rpc-url $(RH_RPC) --ether) ETH"; \
+	if [ -n "$(call env,GEM)" ]; then echo "gem sink $$(cast call $(call env,GEM) 'balanceOf(address)(uint256)' $(BURN_SINK) --rpc-url $(CURTIS_RPC))"; fi
+
+gas: ## current gas price on both chains
+	@echo "curtis    $$(cast gas-price --rpc-url $(CURTIS_RPC))"
+	@echo "robinhood $$(cast gas-price --rpc-url $(RH_RPC))"
+
+addresses: ## print every deployed address
+	@cat deployments/*.env 2>/dev/null || echo "nothing deployed yet"
+
+build: ## compile contracts
+	@forge build
+
+test: ## foundry suite
+	@forge test -vv
+
+test-ts: ## hardhat suite
+	@npx hardhat test
+
+table: ## regenerate the sealed trait table (writes frontend/src/lib/traits.json)
+	@cd ../frontend && node scripts/build-trait-table.mjs 12
+
+## ---------------------------------------------------------------- deploy
+
+deploy: ## full testnet deploy: mocks, MissionControl, collection, env file
+	@ACCOUNT=$(ACCOUNT) CURTIS_RPC=$(CURTIS_RPC) RH_RPC=$(RH_RPC) bash scripts/deploy-testnet.sh
+
+deploy-mocks: ## only the Curtis stand-in GEM + vRNG
+	@forge script script/DeployTestnetMocks.s.sol --account $(ACCOUNT) --rpc-url $(CURTIS_RPC) --broadcast
+
+deploy-apechain: ## only MissionControl + vault (needs GEM_ADDRESS, VRNG_ADDRESS)
+	@test -n "$(GEM_ADDRESS)" || { echo "set GEM_ADDRESS and VRNG_ADDRESS"; exit 1; }; \
+	GEM_ADDRESS=$(GEM_ADDRESS) PNINE_ADDRESS=0x0000000000000000000000000000000000000000 \
+	VRNG_ADDRESS=$(VRNG_ADDRESS) LAYERZERO_ENDPOINT=$(CURTIS_ENDPOINT) ROBINHOOD_EID=$(RH_EID) \
+	BURN_SINK=$(BURN_SINK) forge script script/DeployApechain.s.sol --account $(ACCOUNT) \
+	--rpc-url $(CURTIS_RPC) --broadcast
+
+deploy-robinhood: ## only the collection
+	@TRAIT_ROOT=$$(cd ../frontend && node scripts/build-trait-table.mjs 12) OPEN_MINT=true OPEN_MINT_CAP=2 \
+	LAYERZERO_ENDPOINT=$(RH_ENDPOINT) APECHAIN_EID=$(CURTIS_EID) \
+	forge script script/DeployLocal.s.sol --account $(ACCOUNT) --rpc-url $(RH_RPC) --broadcast
+
+## ---------------------------------------------------------------- wiring
+
+peers: ## set the LayerZero peer on both sides (run once, after deploy)
+	@CONTROL=$(call env,MISSION_CONTROL); RECEIVER=$(call env,MISSION_RECEIVER); \
+	test -n "$$CONTROL" && test -n "$$RECEIVER" || { echo "deploy first: missing addresses"; exit 1; }; \
+	echo "control $$CONTROL  receiver $$RECEIVER"; \
+	cast send $$CONTROL "setRobinhoodPeer(address)" $$RECEIVER --account $(ACCOUNT) --rpc-url $(CURTIS_RPC); \
+	cast send $$RECEIVER "setApechainPeer(address)" $$CONTROL --account $(ACCOUNT) --rpc-url $(RH_RPC); \
+	echo "--- verify ---"; \
+	cast call $$CONTROL "peers(uint32)(bytes32)" $(RH_EID) --rpc-url $(CURTIS_RPC); \
+	cast call $$RECEIVER "apechainPeer()(bytes32)" --rpc-url $(RH_RPC)
+
+delegate: ## who may change the LayerZero config, on both endpoints
+	@CONTROL=$(call env,MISSION_CONTROL); RECEIVER=$(call env,MISSION_RECEIVER); \
+	echo "control  delegate $$(cast call $(CURTIS_ENDPOINT) 'getDelegate(address)(address)' $$CONTROL --rpc-url $(CURTIS_RPC))"; \
+	echo "receiver delegate $$(cast call $(RH_ENDPOINT) 'getDelegate(address)(address)' $$RECEIVER --rpc-url $(RH_RPC))"
+
+dvn: ## LayerZero config currently applied to both paths
+	@echo "curtis endpoint  $(CURTIS_ENDPOINT)  eid $(CURTIS_EID)"
+	@echo "robinhood endpoint $(RH_ENDPOINT)  eid $(RH_EID)"
+	@echo "check the applied DVN set on layerzeroscan before assuming the default works"
+
+## ---------------------------------------------------------------- operations
+
+quote: ## price of an activation, e.g. make quote ID=6
+	@ID=$(or $(ID),6); \
+	cast call $(call env,MISSION_CONTROL) "quote(uint8)(uint256,uint256)" $$ID --rpc-url $(CURTIS_RPC)
+
+fund-vault: ## move GEM into the vault so redemption can pay out (AMOUNT in GEM)
+	@AMOUNT=$(or $(AMOUNT),100000); GEM=$(call env,GEM); VAULT=$(call env,VAULT); \
+	cast send $$GEM "approve(address,uint256)" $$VAULT $$AMOUNT"ether" --account $(ACCOUNT) --rpc-url $(CURTIS_RPC); \
+	cast send $$VAULT "fund(uint256)" $$AMOUNT"ether" --account $(ACCOUNT) --rpc-url $(CURTIS_RPC)
+
+fulfill: ## roll the mock vRNG by hand, e.g. make fulfill ID=1
+	@cast send $(call env,VRNG) "fulfill(uint256,uint256)" $(or $(ID),1) $(or $(RAND),12345) \
+	--account $(ACCOUNT) --rpc-url $(CURTIS_RPC)
+
+clean: ## remove build output
+	@rm -rf out cache cache_foundry broadcast artifacts typechain-types
