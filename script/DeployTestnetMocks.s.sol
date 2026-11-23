@@ -29,7 +29,9 @@ import {MockGEM, MockVRNG} from "../contracts/mocks/CrossChainMocks.sol";
  */
 contract DeployTestnetMocks is Script {
     function run() external {
-        address deployer = msg.sender;
+        // Seeded by the Makefile / deploy script from `cast wallet address --account $ACCOUNT`.
+        // Reading msg.sender here would return Foundry's default sender, not the keystore account.
+        address deployer = vm.envAddress("SENDER");
 
         vm.startBroadcast();
 

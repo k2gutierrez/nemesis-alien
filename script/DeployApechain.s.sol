@@ -32,7 +32,9 @@ import {MissionTypes} from "../contracts/shared/MissionTypes.sol";
  */
 contract DeployApechain is Script {
     function run() external {
-        address deployer = msg.sender;
+        // Seeded by the Makefile / deploy script from `cast wallet address --account $ACCOUNT`.
+        // Reading msg.sender here would return Foundry's default sender, not the keystore account.
+        address deployer = vm.envAddress("SENDER");
 
         address endpoint = vm.envAddress("LAYERZERO_ENDPOINT");
         uint32 robinhoodEid = uint32(vm.envUint("ROBINHOOD_EID"));
@@ -104,8 +106,7 @@ contract DeployApechain is Script {
     /// @dev Machine-readable output so the shell orchestrator can build web/.env.local.
     function _writeEnv(RedemptionVault vault, MissionControl control, address gem, address burnSink) internal {
         address vrng = vm.envAddress("VRNG_ADDRESS");
-        string memory out = string.concat("NEXT_PUBLIC_CHAIN_ID=", vm.toString(block.chainid), "\n");
-        out = string.concat(out, "NEXT_PUBLIC_MISSION_CONTROL=", vm.toString(address(control)), "\n");
+        string memory out = string.concat("NEXT_PUBLIC_MISSION_CONTROL=", vm.toString(address(control)), "\n");
         out = string.concat(out, "NEXT_PUBLIC_VAULT=", vm.toString(address(vault)), "\n");
         out = string.concat(out, "NEXT_PUBLIC_GEM=", vm.toString(gem), "\n");
         out = string.concat(out, "NEXT_PUBLIC_BURN_SINK=", vm.toString(burnSink), "\n");

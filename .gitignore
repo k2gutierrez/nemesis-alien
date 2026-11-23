@@ -5,6 +5,6 @@ cache_foundry/
 broadcast/
 artifacts/
 typechain-types/
-deployments/*.env
+deployments/
 .env
 lib/

@@ -45,7 +45,9 @@ contract DeployLocal is Script {
     uint256 internal constant MAX_SUPPLY = 5_000;
 
     function run() external {
-        address deployer = msg.sender;
+        // Seeded by the Makefile / deploy script from `cast wallet address --account $ACCOUNT`.
+        // Reading msg.sender here would return Foundry's default sender, not the keystore account.
+        address deployer = vm.envAddress("SENDER");
 
         vm.startBroadcast();
 
@@ -155,14 +157,22 @@ contract DeployLocal is Script {
         return (0x6c, 0x9f, 0xf5); // blue
     }
 
+    /// @dev Chunky on purpose. Every sprite is 1728 bytes of calldata, so storing all twelve in one
+    ///      transaction needs ~21M gas — above the per-transaction cap that OP Stack chains such as
+    ///      Base Sepolia enforce, which rejects it with "gas limit too high". Three at a time stays
+    ///      around 5M and works everywhere.
     function _seedArt(AlienData data, uint256 supply) internal {
-        uint256[] memory ids = new uint256[](supply);
-        bytes[] memory pixels = new bytes[](supply);
-        for (uint256 i = 0; i < supply; i++) {
-            ids[i] = i + 1;
-            pixels[i] = _sprite(i + 1);
+        uint256 chunk = 3;
+        for (uint256 start = 0; start < supply; start += chunk) {
+            uint256 n = supply - start < chunk ? supply - start : chunk;
+            uint256[] memory ids = new uint256[](n);
+            bytes[] memory pixels = new bytes[](n);
+            for (uint256 i = 0; i < n; i++) {
+                ids[i] = start + i + 1;
+                pixels[i] = _sprite(start + i + 1);
+            }
+            data.batchStorePixelData(ids, pixels);
         }
-        data.batchStorePixelData(ids, pixels);
     }
 
     function _writeEnv(
