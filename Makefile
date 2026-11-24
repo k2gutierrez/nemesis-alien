@@ -140,8 +140,8 @@ env: ## regenerate ../frontend/.env.local from whatever is in deployments/
 	@echo "wrote ../frontend/.env.local"
 	@grep CHAIN_ID ../frontend/.env.local
 
-art: ## seed pixel art for Aliens minted after the deploy (FROM=13)
-	@ART_FROM=$(or $(FROM),13) ALIEN=$(call env,ALIEN) ALIEN_DATA=$(call env,ALIEN_DATA) \
+art: ## seed pixel art for Aliens after the deploy (FROM=13 TO=<pre-seed up to>)
+	@ART_FROM=$(or $(FROM),13) ART_TO=$(or $(TO),0) ALIEN=$(call env,ALIEN) ALIEN_DATA=$(call env,ALIEN_DATA) \
 	SENDER=$$(cast wallet address --account $(ACCOUNT)) \
 	forge script script/SeedArt.s.sol --account $(ACCOUNT) \
 	--sender $$(cast wallet address --account $(ACCOUNT)) --rpc-url $(RH_RPC) --broadcast --slow
