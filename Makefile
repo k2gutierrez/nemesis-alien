@@ -21,7 +21,7 @@ WC_PROJECT_ID   ?= e51166754b3faef1714e5f0d8b7f437b
 env = $(shell grep -h '^NEXT_PUBLIC_$(1)=' deployments/*.env 2>/dev/null | head -1 | cut -d= -f2)
 
 .PHONY: help wallet balances gas build test test-ts table deploy deploy-mocks deploy-apechain \
-        deploy-robinhood peers delegate dvn fund-vault quote fulfill addresses verify env deploy-base peers-base verify-base clean
+        deploy-robinhood peers delegate dvn fund-vault quote fulfill addresses verify env art deploy-base peers-base verify-base clean
 .PHONY: $(shell seq 1 6 | sed 's/^/activate-/')
 
 help:
@@ -139,6 +139,12 @@ env: ## regenerate ../frontend/.env.local from whatever is in deployments/
 	   echo "NEXT_PUBLIC_ROBINHOOD_TESTNET_RPC=https://rpc.testnet.chain.robinhood.com"; } > ../frontend/.env.local
 	@echo "wrote ../frontend/.env.local"
 	@grep CHAIN_ID ../frontend/.env.local
+
+art: ## seed pixel art for Aliens minted after the deploy (FROM=13)
+	@ART_FROM=$(or $(FROM),13) ALIEN=$(call env,ALIEN) ALIEN_DATA=$(call env,ALIEN_DATA) \
+	SENDER=$$(cast wallet address --account $(ACCOUNT)) \
+	forge script script/SeedArt.s.sol --account $(ACCOUNT) \
+	--sender $$(cast wallet address --account $(ACCOUNT)) --rpc-url $(RH_RPC) --broadcast --slow
 
 clean: ## remove build output
 	@rm -rf out cache cache_foundry broadcast artifacts typechain-types
