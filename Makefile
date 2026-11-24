@@ -7,12 +7,16 @@ SHELL := /bin/bash
 
 ACCOUNT       ?= k2-new
 CURTIS_RPC    ?= https://curtis.rpc.caldera.xyz/http
-RH_RPC        ?= https://rpc.testnet.chain.robinhood.com
+
+# The collection can live on either testnet. Read the chain id the deploy wrote and follow it, so
+# `make art`, `make peers` and `make verify` target the lane that is actually deployed.
+LANE_CHAIN := $(shell grep -h '^NEXT_PUBLIC_CHAIN_ID=' deployments/*.env 2>/dev/null | head -1 | cut -d= -f2)
+RH_RPC        ?= $(if $(filter 84532,$(LANE_CHAIN)),https://sepolia.base.org,https://rpc.testnet.chain.robinhood.com)
 
 CURTIS_ENDPOINT := 0x6c7ab2202c98c4227c5c46f1417d81144da716ff
 RH_ENDPOINT     := 0x3acaaf60502791d199a5a5f0b173d78229ebfe32
 CURTIS_EID      := 40306
-RH_EID          := 40451
+RH_EID          ?= $(if $(filter 84532,$(LANE_CHAIN)),40245,40451)
 BURN_SINK       := 0x000000000000000000000000000000000000dEaD
 # Public WalletConnect project id: it ships in the client bundle, so it is not a secret.
 WC_PROJECT_ID   ?= e51166754b3faef1714e5f0d8b7f437b
