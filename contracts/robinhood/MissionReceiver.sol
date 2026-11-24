@@ -98,6 +98,8 @@ contract MissionReceiver is OApp, Ownable2Step, IRedemptionDispatcher {
     // Events / errors
     // ---------------------------------------------------------------------
 
+    error NotAlienOwner(uint256 alienId, address burner);
+
     event MissionReceived(bytes32 indexed guid, uint256 indexed alienId, uint8 activationId, uint256 amount);
     event ActivationOpened(
         bytes32 indexed guid,
@@ -151,6 +153,11 @@ contract MissionReceiver is OApp, Ownable2Step, IRedemptionDispatcher {
         if (activations[_guid].status != Status.None) revert ActivationExists(_guid);
 
         MissionTypes.MissionOrder memory o = MissionTypes.decodeMission(_message);
+
+        // The burner must own the Alien. ApeChain cannot check this — the NFT lives here — so this
+        // is the only place the rule can be enforced. Reverting leaves the message retryable and
+        // strands nothing on our side; the GEM is already destroyed on ApeChain either way.
+        if (ALIEN.ownerOf(o.alienId) != o.burner) revert NotAlienOwner(o.alienId, o.burner);
 
         // Energy first and unconditionally. Every activation feeds the same reactor, whatever
         // else it does or fails to do.

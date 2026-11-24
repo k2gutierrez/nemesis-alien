@@ -12,6 +12,8 @@ contract MissionReceiverTest is BaseTest {
     function setUp() public override {
         super.setUp();
         endpoint.setNativeFee(0);
+        // delivery now requires the burner to own the Alien, so the fixture needs one
+        _mint(1, alice);
     }
 
     // ---------------------------------------------------------------------
@@ -96,6 +98,9 @@ contract MissionReceiverTest is BaseTest {
         _deliver(o);
         assertEq(receiver.bondedTo(1), alice);
 
+        // only the owner can activate, so the bond moves by transferring the Alien itself
+        vm.prank(alice);
+        alien.transferFrom(alice, bob, 1);
         o.burner = bob;
         _deliver(o);
         assertEq(receiver.bondedTo(1), bob, "bond was overwritten");
@@ -301,5 +306,43 @@ contract MissionReceiverTest is BaseTest {
             a.alienId,
             a.randomness
         ) = receiver.activations(guid);
+    }
+
+    /// @dev The burner must own the Alien. ApeChain cannot check it; this is the only guard.
+    function test_DeliveryRejectsANonOwner() public {
+        MissionTypes.MissionOrder memory o = MissionTypes.MissionOrder({
+            schemaVersion: 1,
+            activationId: MissionTypes.ACT_FEED,
+            alienId: 1,
+            protagonistId: 0,
+            burner: bob,
+            amount: 1_000 ether,
+            categoryId: MissionTypes.CAT_NONE,
+            slot: 0,
+            timing: MissionTypes.ParamTiming.PreAsk,
+            randomness: 0,
+            srcNonce: 1
+        });
+
+        vm.expectRevert(abi.encodeWithSelector(MissionReceiver.NotAlienOwner.selector, 1, bob));
+        _deliver(o);
+    }
+
+    function test_OwnerCanStillDeliver() public {
+        MissionTypes.MissionOrder memory o = MissionTypes.MissionOrder({
+            schemaVersion: 1,
+            activationId: MissionTypes.ACT_FEED,
+            alienId: 1,
+            protagonistId: 0,
+            burner: alice,
+            amount: 1_000 ether,
+            categoryId: MissionTypes.CAT_NONE,
+            slot: 0,
+            timing: MissionTypes.ParamTiming.PreAsk,
+            randomness: 0,
+            srcNonce: 1
+        });
+        _deliver(o);
+        assertEq(alien.energy(1), 1, "energy credited to the owner");
     }
 }
