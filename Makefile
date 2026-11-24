@@ -25,7 +25,7 @@ WC_PROJECT_ID   ?= e51166754b3faef1714e5f0d8b7f437b
 env = $(shell grep -h '^NEXT_PUBLIC_$(1)=' deployments/*.env 2>/dev/null | head -1 | cut -d= -f2)
 
 .PHONY: help wallet balances gas build test test-ts table deploy deploy-mocks deploy-apechain \
-        deploy-robinhood peers delegate dvn fund-vault quote fulfill addresses verify env art deploy-base peers-base verify-base clean
+        deploy-robinhood peers delegate dvn fund-vault quote fulfill addresses verify env art crosschain deploy-base peers-base verify-base clean
 .PHONY: $(shell seq 1 6 | sed 's/^/activate-/')
 
 help:
@@ -149,6 +149,9 @@ art: ## seed pixel art for Aliens after the deploy (FROM=13 TO=<pre-seed up to>)
 	SENDER=$$(cast wallet address --account $(ACCOUNT)) \
 	forge script script/SeedArt.s.sol --account $(ACCOUNT) \
 	--sender $$(cast wallet address --account $(ACCOUNT)) --rpc-url $(RH_RPC) --broadcast --slow
+
+crosschain: ## send one Feed end to end and wait for delivery (ALIEN_ID=1)
+	@ALIEN_ID=$(or $(ALIEN),1) ACCOUNT=$(ACCOUNT) RH_RPC=$(RH_RPC) bash scripts/crosschain-test.sh
 
 clean: ## remove build output
 	@rm -rf out cache cache_foundry broadcast artifacts typechain-types
