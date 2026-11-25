@@ -50,7 +50,7 @@ async function deploy() {
   );
   const renderer = await (
     await ethers.getContractFactory("AlienRenderer")
-  ).deploy(await data.getAddress());
+  ).deploy(await data.getAddress(), "Nemesis");
 
   await nft.setAlienData(await data.getAddress());
   await nft.setRenderer(await renderer.getAddress());
@@ -368,7 +368,7 @@ describe("NemesisAlien", () => {
   describe("module sealing", () => {
     it("swaps the renderer until sealed, then never again", async () => {
       const { nft, data, owner } = await deploy();
-      const next = await (await ethers.getContractFactory("AlienRenderer")).deploy(await data.getAddress());
+      const next = await (await ethers.getContractFactory("AlienRenderer")).deploy(await data.getAddress(), "Nemesis");
 
       await nft.setRenderer(await next.getAddress());
       expect(await nft.renderer()).to.equal(await next.getAddress());

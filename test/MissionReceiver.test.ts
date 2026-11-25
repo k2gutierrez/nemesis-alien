@@ -82,7 +82,7 @@ async function deploy() {
 
   const renderer = await (
     await ethers.getContractFactory("AlienRenderer")
-  ).deploy(await data.getAddress());
+  ).deploy(await data.getAddress(), "Nemesis");
 
   const receiver = await (
     await ethers.getContractFactory("MissionReceiver")
