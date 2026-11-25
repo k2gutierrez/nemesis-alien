@@ -20,12 +20,16 @@ contract AlienRenderer is IAlienRenderer {
 
     IAlienData public immutable data;
 
+    /// @notice Collection name used in the metadata. A test build can call itself something else.
+    string public collectionName;
+
     string private constant DESCRIPTION =
         "A sealed organism on Robinhood Chain. It yields nothing freely. "
         "Every trait it surrenders was paid for in GEM destroyed on ApeChain.";
 
-    constructor(address alienData) {
+    constructor(address alienData, string memory collectionName_) {
         data = IAlienData(alienData);
+        collectionName = collectionName_;
     }
 
     function tokenURI(uint256 alienId, uint256 energy, uint8 stage) external view returns (string memory) {
@@ -33,7 +37,9 @@ contract AlienRenderer is IAlienRenderer {
         string memory traits = data.getTraits(alienId, energy);
 
         bytes memory json = abi.encodePacked(
-            '{"name":"Nemesis #',
+            '{"name":"',
+            collectionName,
+            ' #',
             alienId.toString(),
             '","description":"',
             DESCRIPTION,

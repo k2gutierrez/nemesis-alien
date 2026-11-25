@@ -64,6 +64,23 @@ contract NemesisAlien is ERC721A, Ownable2Step, ERC2981, ICreatorToken, NemesisI
     bool public rendererSealed;
     bool public traitRootSealed;
 
+    // ---------------------------------------------------------------------
+    // Economics (owner-tunable, defaults reproduce the original constants)
+    // ---------------------------------------------------------------------
+
+    /// @notice GEM burned per point of reactor energy.
+    uint256 public gemPerEnergy = 1_000 ether;
+    /// @notice Energy needed for the Awakened stage.
+    uint256 public energyAwakened = 100;
+    /// @notice Energy needed for the Evolved stage.
+    uint256 public energyEvolved = 1_000;
+    /// @notice GEM burned in a category before its slots can be revealed permanently.
+    uint256 public categoryUnlockThreshold = 100_000 ether;
+
+    /// @notice Display name and symbol, so a test deployment can look different.
+    string private _tokenName = "Nemesis";
+    string private _tokenSymbol = "NEMESIS";
+
     /// @notice When true, anyone may mint up to `openMintCap` per address.
     bool public openMint;
 
@@ -143,6 +160,7 @@ contract NemesisAlien is ERC721A, Ownable2Step, ERC2981, ICreatorToken, NemesisI
     event RendererSealed();
     event TraitRootCommitted(bytes32 root);
     event OpenMintSet(bool enabled);
+    event EconomicsUpdated(uint256 gemPerEnergy, uint256 awakened, uint256 evolved, uint256 unlockThreshold);
     event TraitRootSealed();
     event MissionReceiverUpdated(address indexed oldReceiver, address indexed newReceiver);
     event MinterUpdated(address indexed account, bool allowed);
@@ -172,6 +190,7 @@ contract NemesisAlien is ERC721A, Ownable2Step, ERC2981, ICreatorToken, NemesisI
     error BadSignature();
     error EmptyBatch();
     error ZeroAddress();
+    error BadThresholds();
     error NotAlienOwner(uint256 alienId, address caller);
     error RedemptionTransportUnset();
     error ValidatorUnset();
@@ -234,6 +253,28 @@ contract NemesisAlien is ERC721A, Ownable2Step, ERC2981, ICreatorToken, NemesisI
     function setOpenMint(bool enabled) external onlyOwner {
         openMint = enabled;
         emit OpenMintSet(enabled);
+    }
+
+    /// @notice Tune the economy. Set before the mint; every value defaults to the original.
+    function setEconomics(
+        uint256 gemPerEnergy_,
+        uint256 energyAwakened_,
+        uint256 energyEvolved_,
+        uint256 categoryUnlockThreshold_
+    ) external onlyOwner {
+        if (gemPerEnergy_ == 0) revert ZeroAddress();
+        if (energyEvolved_ < energyAwakened_) revert BadThresholds();
+        gemPerEnergy = gemPerEnergy_;
+        energyAwakened = energyAwakened_;
+        energyEvolved = energyEvolved_;
+        categoryUnlockThreshold = categoryUnlockThreshold_;
+        emit EconomicsUpdated(gemPerEnergy_, energyAwakened_, energyEvolved_, categoryUnlockThreshold_);
+    }
+
+    /// @notice Rename the collection. Metadata only; the contracts keep their own names.
+    function setCollectionName(string calldata name_, string calldata symbol_) external onlyOwner {
+        _tokenName = name_;
+        _tokenSymbol = symbol_;
     }
 
     function setOpenMintCap(uint256 cap) external onlyOwner {
@@ -302,7 +343,7 @@ contract NemesisAlien is ERC721A, Ownable2Step, ERC2981, ICreatorToken, NemesisI
             uint256 catTotal = categoryBurned[alienId][categoryId] + amount;
             categoryBurned[alienId][categoryId] = catTotal;
 
-            if (!categoryUnlocked[alienId][categoryId] && catTotal >= MissionTypes.CATEGORY_UNLOCK_THRESHOLD) {
+            if (!categoryUnlocked[alienId][categoryId] && catTotal >= categoryUnlockThreshold) {
                 categoryUnlocked[alienId][categoryId] = true;
                 emit CategoryUnlocked(alienId, categoryId);
             }
@@ -487,15 +528,23 @@ contract NemesisAlien is ERC721A, Ownable2Step, ERC2981, ICreatorToken, NemesisI
         emit AlienRedeemed(alienId, holder, nonce);
     }
 
+    function name() public view virtual override returns (string memory) {
+        return _tokenName;
+    }
+
+    function symbol() public view virtual override returns (string memory) {
+        return _tokenSymbol;
+    }
+
     function energy(uint256 alienId) public view returns (uint256) {
-        return MissionTypes.energyOf(totalBurned[alienId]);
+        return totalBurned[alienId] / gemPerEnergy;
     }
 
     /// @notice 0 Dormant, 1 Awakened, 2 Evolved.
     function stage(uint256 alienId) public view returns (uint8) {
         uint256 e = energy(alienId);
-        if (e >= MissionTypes.ENERGY_EVOLVED) return 2;
-        if (e >= MissionTypes.ENERGY_AWAKENED) return 1;
+        if (e >= energyEvolved) return 2;
+        if (e >= energyAwakened) return 1;
         return 0;
     }
 

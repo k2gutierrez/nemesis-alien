@@ -56,7 +56,7 @@ contract CrossChainTest is Test {
         vault = new RedemptionVault(address(gem), owner);
 
         data = new AlienData(owner);
-        renderer = new AlienRenderer(address(data));
+        renderer = new AlienRenderer(address(data), "Nemesis");
 
         // ERC-6551 is not exercised here, so the registry addresses only need to be non-zero.
         alien = new NemesisAlien(

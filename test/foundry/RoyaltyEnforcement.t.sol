@@ -30,7 +30,7 @@ contract RoyaltyEnforcementTest is Test {
 
     function setUp() public {
         data = new AlienData(owner);
-        renderer = new AlienRenderer(address(data));
+        renderer = new AlienRenderer(address(data), "Nemesis");
         validator = new MockERC721CValidator();
 
         // Registry / proxy / impl only need to be non-zero here: these tests never touch ERC-6551.

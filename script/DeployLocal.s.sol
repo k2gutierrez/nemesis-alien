@@ -52,7 +52,7 @@ contract DeployLocal is Script {
         vm.startBroadcast();
 
         AlienData data = new AlienData(deployer);
-        AlienRenderer renderer = new AlienRenderer(address(data));
+        AlienRenderer renderer = new AlienRenderer(address(data), "Nemesis");
         MockERC721CValidator validator = new MockERC721CValidator();
         // On a real network LAYERZERO_ENDPOINT is set and the mock is skipped.
         address endpointAddr = vm.envOr("LAYERZERO_ENDPOINT", address(0));

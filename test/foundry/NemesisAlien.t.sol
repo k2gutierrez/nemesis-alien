@@ -375,6 +375,51 @@ contract NemesisAlienTest is BaseTest {
         }
         return false;
     }
+
+    // ---------------------------------------------------------------------
+    // Tunable economics
+    // ---------------------------------------------------------------------
+
+    function test_EconomicsDefaultToTheOriginalValues() public view {
+        assertEq(alien.gemPerEnergy(), 1_000 ether);
+        assertEq(alien.energyAwakened(), 100);
+        assertEq(alien.energyEvolved(), 1_000);
+        assertEq(alien.categoryUnlockThreshold(), 100_000 ether);
+    }
+
+    /// @dev A test build can make one Feed visible: 1 GEM per energy, aura at 3.
+    function test_CheapEconomicsMakeStagesReachable() public {
+        vm.prank(owner);
+        alien.setEconomics(1 ether, 3, 10, 10 ether);
+
+        _mint(1, alice);
+
+        vm.prank(address(receiver));
+        alien.creditBurn(1, MissionTypes.CAT_NONE, 3 ether);
+
+        assertEq(alien.energy(1), 3, "3 GEM = 3 energy");
+        assertEq(alien.stage(1), 1, "Awakened");
+    }
+
+    function test_OnlyOwnerCanRetuneEconomics() public {
+        vm.prank(alice);
+        vm.expectRevert();
+        alien.setEconomics(1 ether, 1, 2, 1 ether);
+    }
+
+    function test_ThresholdsMustBeOrdered() public {
+        vm.prank(owner);
+        vm.expectRevert(NemesisAlien.BadThresholds.selector);
+        alien.setEconomics(1 ether, 10, 3, 1 ether);
+    }
+
+    function test_CollectionCanBeRenamed() public {
+        vm.prank(owner);
+        alien.setCollectionName("Spore", "SPR");
+        assertEq(alien.name(), "Spore");
+        assertEq(alien.symbol(), "SPR");
+    }
+
     // ---------------------------------------------------------------------
     // Open mint
     // ---------------------------------------------------------------------

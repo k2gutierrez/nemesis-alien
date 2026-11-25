@@ -70,7 +70,7 @@ abstract contract BaseTest is Test {
         _installTokenbound();
 
         data = new AlienData(owner);
-        renderer = new AlienRenderer(address(data));
+        renderer = new AlienRenderer(address(data), "Nemesis");
         validator = new MockTransferValidator();
         endpoint = new MockLZEndpoint();
         endpoint.setNativeFee(0); // tests that care about fees set it explicitly
