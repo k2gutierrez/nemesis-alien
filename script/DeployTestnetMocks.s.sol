@@ -38,6 +38,11 @@ contract DeployTestnetMocks is Script {
         MockGEM gem = new MockGEM();
         MockVRNG vrng = new MockVRNG();
 
+        // PNINE is not part of the project; skip it unless a rehearsal actually needs it.
+        bool withPnine = vm.envOr("DEPLOY_PNINE", false);
+        MockPNINE pnine;
+        if (withPnine) pnine = new MockPNINE();
+
         gem.mint(deployer, 1_000_000 ether);
 
         vm.stopBroadcast();
