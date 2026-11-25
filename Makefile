@@ -192,7 +192,8 @@ spore-env: ## point the frontend at the SPORE collection
 	   echo "NEXT_PUBLIC_CURTIS_RPC=https://curtis.rpc.caldera.xyz/http"; \
 	   echo "NEXT_PUBLIC_BASE_SEPOLIA_RPC=https://sepolia.base.org"; \
 	   echo "NEXT_PUBLIC_WC_PROJECT_ID=$(WC_PROJECT_ID)"; } > ../frontend/.env.local
-	@echo "wrote ../frontend/.env.local"; @grep CHAIN_ID ../frontend/.env.local
+	@echo "wrote ../frontend/.env.local"
+	@grep CHAIN_ID ../frontend/.env.local
 
 # LayerZero per-OApp configuration. Copied from an OApp already running the same pathway.
 APECHAIN_SENDLIB := 0xc39161c743d0307eb9bcc9fef03eeb9dc4802de7
