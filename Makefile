@@ -41,7 +41,7 @@ env = $(shell for f in $(DEPLOY_FILES); do \
         if [ -n "$$v" ]; then echo $$v; break; fi; done)
 
 .PHONY: help wallet balances gas build test test-ts table deploy deploy-mocks deploy-apechain \
-        deploy-robinhood peers delegate dvn fund-vault quote fulfill addresses verify env art crosschain deploy-spore spore-params spore-env lz-send lz-recv deploy-base peers-base verify-base clean
+        deploy-robinhood peers delegate dvn fund-vault quote fulfill addresses verify env art crosschain deploy-spore spore-params spore-env lz-send lz-recv lz-uln-send lz-uln-recv deploy-base peers-base verify-base clean
 .PHONY: $(shell seq 1 6 | sed 's/^/activate-/')
 
 help:
@@ -212,6 +212,22 @@ lz-recv: ## declare DVNs on the collection OApp
 	LIB=$(RH_RECVLIB) EID=$(CURTIS_EID) COPY_EXECUTOR=false COPY_ULN=true \
 	SENDER=$$(cast wallet address --account $(ACCOUNT)) \
 	forge script script/CopyLzConfig.s.sol --account $(ACCOUNT) \
+	--sender $$(cast wallet address --account $(ACCOUNT)) --rpc-url $(RH_RPC) --broadcast
+
+# One real DVN (LayerZero Labs) instead of three: same pathway, a fraction of the fee.
+ULN_APE_1DVN := 0x000000000000000000000000000000000000000000000000000000000000001400000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000c000000000000000000000000000000000000000000000000000000000000001000000000000000000000000000000000000000000000000000000000000000001000000000000000000000000965a80dc87cec5848310e612dead84b543aef8740000000000000000000000000000000000000000000000000000000000000000
+ULN_RH_1DVN  := 0x000000000000000000000000000000000000000000000000000000000000001400000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000c000000000000000000000000000000000000000000000000000000000000001000000000000000000000000000000000000000000000000000000000000000001000000000000000000000000d01ae6905d48315f7be10c7330aecf8360ef5b120000000000000000000000000000000000000000000000000000000000000000
+
+lz-uln-send: ## set a 1-DVN ULN config on the ApeChain OApp
+	@LZ_ENDPOINT=$(CURTIS_ENDPOINT) OAPP=$(call env,MISSION_CONTROL) LIB=$(APECHAIN_SENDLIB) EID=$(RH_EID) \
+	ULN_CONFIG=$(ULN_APE_1DVN) SENDER=$$(cast wallet address --account $(ACCOUNT)) \
+	forge script script/SetLzUln.s.sol --account $(ACCOUNT) \
+	--sender $$(cast wallet address --account $(ACCOUNT)) --rpc-url $(CURTIS_RPC) --broadcast
+
+lz-uln-recv: ## set a 1-DVN ULN config on the collection OApp
+	@LZ_ENDPOINT=$(RH_ENDPOINT) OAPP=$(call env,MISSION_RECEIVER) LIB=$(RH_RECVLIB) EID=$(CURTIS_EID) \
+	ULN_CONFIG=$(ULN_RH_1DVN) SENDER=$$(cast wallet address --account $(ACCOUNT)) \
+	forge script script/SetLzUln.s.sol --account $(ACCOUNT) \
 	--sender $$(cast wallet address --account $(ACCOUNT)) --rpc-url $(RH_RPC) --broadcast
 
 clean: ## remove build output
