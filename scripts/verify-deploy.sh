@@ -38,7 +38,7 @@ check() {
 echo "apechain"
 check "MissionControl" "$(get MISSION_CONTROL)" "$RPC_C"
 check "RedemptionVault" "$(get VAULT)" "$RPC_C"
-check "GEM" "$(get GEM)" "$RPC_C"
+check "ORE" "$(get ORE)" "$RPC_C"
 check "vRNG" "$(get VRNG)" "$RPC_C"
 
 echo "collection"

@@ -12,7 +12,7 @@ RH_RPC=${RH_RPC:-https://sepolia.base.org}
 ALIEN_ID=${ALIEN_ID:-1}
 
 get() { grep -h "^NEXT_PUBLIC_$1=" deployments/*.env 2>/dev/null | head -1 | cut -d= -f2; }
-CONTROL=$(get MISSION_CONTROL); RECEIVER=$(get MISSION_RECEIVER); GEM=$(get GEM)
+CONTROL=$(get MISSION_CONTROL); RECEIVER=$(get MISSION_RECEIVER); GEM=$(get ORE)
 [ -n "$CONTROL" ] && [ -n "$RECEIVER" ] || { echo "missing addresses in deployments/"; exit 1; }
 
 echo "control   $CONTROL"

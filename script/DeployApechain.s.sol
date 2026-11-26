@@ -108,7 +108,7 @@ contract DeployApechain is Script {
         address vrng = vm.envAddress("VRNG_ADDRESS");
         string memory out = string.concat("NEXT_PUBLIC_MISSION_CONTROL=", vm.toString(address(control)), "\n");
         out = string.concat(out, "NEXT_PUBLIC_VAULT=", vm.toString(address(vault)), "\n");
-        out = string.concat(out, "NEXT_PUBLIC_GEM=", vm.toString(gem), "\n");
+        out = string.concat(out, "NEXT_PUBLIC_ORE=", vm.toString(gem), "\n");
         out = string.concat(out, "NEXT_PUBLIC_BURN_SINK=", vm.toString(burnSink), "\n");
         out = string.concat(out, "NEXT_PUBLIC_VRNG=", vm.toString(vrng), "\n");
         out = string.concat(out, "NEXT_PUBLIC_APE_CHAIN_ID=", vm.toString(block.chainid), "\n");

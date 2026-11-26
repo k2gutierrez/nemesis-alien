@@ -21,7 +21,7 @@ read_env() { grep -h "^NEXT_PUBLIC_$1=" deployments/*.env 2>/dev/null | head -1 
 GEM=$(read_env GEM)
 ALIEN=$(read_env ALIEN)
 if [ -z "$ALIEN" ]; then echo "Missing NEXT_PUBLIC_ALIEN. Run DeployLocal first."; exit 1; fi
-if [ -z "$GEM" ]; then echo "Missing NEXT_PUBLIC_GEM. Run DeployApechain (or DeployTestnetMocks) first."; exit 1; fi
+if [ -z "$GEM" ]; then echo "Missing NEXT_PUBLIC_ORE. Run DeployApechain (or DeployTestnetMocks) first."; exit 1; fi
 
 echo "deployer  $FROM"
 echo "to        $TO"

@@ -57,7 +57,7 @@ balances: ## APE on Curtis, ETH on Robinhood testnet, GEM in the sink
 	echo "deployer $$ADDR"; \
 	echo "curtis   $$(cast balance $$ADDR --rpc-url $(CURTIS_RPC) --ether) APE"; \
 	echo "robinhood $$(cast balance $$ADDR --rpc-url $(RH_RPC) --ether) ETH"; \
-	if [ -n "$(call env,GEM)" ]; then echo "gem sink $$(cast call $(call env,GEM) 'balanceOf(address)(uint256)' $(BURN_SINK) --rpc-url $(CURTIS_RPC))"; fi
+	if [ -n "$(call env,ORE)" ]; then echo "gem sink $$(cast call $(call env,ORE) 'balanceOf(address)(uint256)' $(BURN_SINK) --rpc-url $(CURTIS_RPC))"; fi
 
 gas: ## current gas price on both chains
 	@echo "curtis    $$(cast gas-price --rpc-url $(CURTIS_RPC))"
@@ -135,7 +135,7 @@ quote: ## price of an activation, e.g. make quote ID=6
 	cast call $(call env,MISSION_CONTROL) "quote(uint8)(uint256,uint256)" $$ID --rpc-url $(CURTIS_RPC)
 
 fund-vault: ## move GEM into the vault so redemption can pay out (AMOUNT in GEM)
-	@AMOUNT=$(or $(AMOUNT),100000); GEM=$(call env,GEM); VAULT=$(call env,VAULT); \
+	@AMOUNT=$(or $(AMOUNT),100000); GEM=$(call env,ORE); VAULT=$(call env,VAULT); \
 	cast send $$GEM "approve(address,uint256)" $$VAULT $$AMOUNT"ether" --account $(ACCOUNT) --rpc-url $(CURTIS_RPC); \
 	cast send $$VAULT "fund(uint256)" $$AMOUNT"ether" --account $(ACCOUNT) --rpc-url $(CURTIS_RPC)
 
