@@ -22,7 +22,8 @@ get() { for f in deployments/spore.env deployments/apechain.env deployments/robi
   v=$(grep -h "^NEXT_PUBLIC_$1=" "$f" 2>/dev/null | head -1 | cut -d= -f2); [ -n "$v" ] && { printf '%s' "$v"; return; }; done; }
 RECEIVER=$(get MISSION_RECEIVER)
 CONTROL=$(get MISSION_CONTROL)
-SENDER32=$(cast to-bytes32 "$CONTROL")
+# bytes32(uint160(addr)) — cast to-bytes32 pads on the right, the endpoint pads on the left
+SENDER32="0x000000000000000000000000$(echo "${CONTROL#0x}" | tr "A-Z" "a-z")"
 
 echo "endpoint  $ENDPOINT"
 echo "receiver  $RECEIVER"

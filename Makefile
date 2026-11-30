@@ -41,7 +41,7 @@ env = $(shell for f in $(DEPLOY_FILES); do \
         if [ -n "$$v" ]; then echo $$v; break; fi; done)
 
 .PHONY: help wallet balances gas build test test-ts table deploy deploy-mocks deploy-apechain \
-        deploy-robinhood peers delegate dvn fund-vault quote fulfill addresses verify env art crosschain deploy-spore spore-params spore-env lz-send lz-recv lz-uln-send lz-uln-recv lz-status lz-gas lz-recover deploy-base peers-base verify-base clean
+        deploy-robinhood peers delegate dvn fund-vault quote fulfill addresses verify env art crosschain deploy-spore spore-params spore-env lz-send lz-recv lz-uln-send lz-uln-recv lz-status lz-gas lz-recover recover deploy-base peers-base verify-base clean
 .PHONY: $(shell seq 1 6 | sed 's/^/activate-/')
 
 help:
@@ -247,6 +247,17 @@ lz-gas: ## set the gas the executor is given on the destination (GAS=500000)
 	echo "  gas antes  $$(cast call $$CTRL 'lzReceiveGas()(uint128)' --rpc-url $(CURTIS_RPC) | awk '{print $$1}')"; \
 	cast send $$CTRL "setLzReceiveGas(uint128)" $(GAS) --account $(ACCOUNT) --rpc-url $(CURTIS_RPC) >/dev/null; \
 	echo "  gas ahora  $$(cast call $$CTRL 'lzReceiveGas()(uint128)' --rpc-url $(CURTIS_RPC) | awk '{print $$1}')"
+
+# The message that is verified but stuck behind two dead nonces. Reconstructed and hash-checked
+# against inboundPayloadHash, so the recovery script refuses to send if it stops matching.
+STUCK_GUID  := 0x43e59dff5a6dc9ed14633cc931d130b05a4263796086d70a3a6c7b1b7cd5460e
+STUCK_NONCE := 3
+STUCK_MSG   := 0x00000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000000006000000000000000000000000000000000000000000000000000000000000000d0000000000000000000000000000000000000000000000000000000000000001000000000000000000000000051d3f8840a437ef2c43b2fa05e797db0176a0ce0000000000000000000000000000000000000000000000000de0b6b3a764000000000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004
+
+recover: ## deliver the message stuck behind dead nonces (three tiny Robinhood transactions)
+	@GUID=$(STUCK_GUID) NONCE=$(STUCK_NONCE) MESSAGE=$(STUCK_MSG) ACCOUNT=$(ACCOUNT) \
+	RH_RPC=$(RH_RPC) RH_ENDPOINT=$(RH_ENDPOINT) SRC_EID=$(CURTIS_EID) \
+	bash scripts/lz-recover.sh
 
 lz-recover: ## deliver a verified message stuck behind unverified nonces (GUID= NONCE= MESSAGE=)
 	@GUID=$(GUID) NONCE=$(NONCE) MESSAGE=$(MESSAGE) ACCOUNT=$(ACCOUNT) RH_RPC=$(RH_RPC) RH_ENDPOINT=$(RH_ENDPOINT) SRC_EID=$(CURTIS_EID) \
