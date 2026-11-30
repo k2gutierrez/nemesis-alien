@@ -38,7 +38,21 @@ echo "hash guardado  $WANT"
 echo "hash calculado $GOT"
 [ "$WANT" = "$GOT" ] || { echo "mismatch — the message bytes are wrong, nothing sent"; exit 1; }
 
-# 2. Every nonce below it has to be cleared first.
+# 2. The Alien only accepts creditBurn from its configured receiver. DeploySpore points it at the
+#    local simulator because the ApeChain half did not exist then; a real delivery reverts with
+#    OnlyMissionReceiver until that is switched.
+ALIEN=$(get ALIEN)
+if [ -n "$ALIEN" ]; then
+  CURRENT=$(cast call "$ALIEN" "missionReceiver()(address)" --rpc-url "$RPC")
+  echo "alien receiver $CURRENT"
+  if [ "$(echo "$CURRENT" | tr "A-Z" "a-z")" != "$(echo "$RECEIVER" | tr "A-Z" "a-z")" ]; then
+    echo "==> pointing the Alien at $RECEIVER"
+    cast send "$ALIEN" "setMissionReceiver(address)" "$RECEIVER" \
+      --account "$ACCOUNT" --rpc-url "$RPC" >/dev/null
+  fi
+fi
+
+# 3. Every nonce below it has to be cleared first.
 INBOUND=$(cast call "$ENDPOINT" "inboundNonce(address,uint32,bytes32)(uint64)" \
   "$RECEIVER" "$SRC_EID" "$SENDER32" --rpc-url "$RPC" | awk '{print $1}')
 echo "inbound nonce $INBOUND"

@@ -75,8 +75,10 @@ contract DeploySpore is Script {
         alien.setRenderer(address(renderer));
         alien.setMinter(deployer, true);
         alien.setRedemptionDispatcher(address(receiver));
-        // Local mutations go through the simulator; there is no ApeChain sender yet.
-        alien.setMissionReceiver(address(sim));
+        // The simulator is only for local rehearsals. A build with a real lane must accept
+        // deliveries from the MissionReceiver, or every message reverts with OnlyMissionReceiver.
+        bool useSim = vm.envOr("USE_SIMULATOR", false);
+        alien.setMissionReceiver(useSim ? address(sim) : address(receiver));
         data.setMutator(address(alien));
         receiver.setApechainPeer(vm.envOr("APECHAIN_PEER", APECHAIN_SENDER));
 
