@@ -244,9 +244,9 @@ lz-gas: ## set the gas the executor is given on the destination (GAS=500000)
 	@CTRL=$(call env,MISSION_CONTROL); \
 	test -n "$$CTRL" || { echo "no MissionControl in deployments/"; exit 1; }; \
 	echo "  control    $$CTRL"; \
-	echo "  gas antes  $$(cast call $$CTRL 'lzReceiveGas()(uint32)' --rpc-url $(CURTIS_RPC) | awk '{print $$1}')"; \
-	cast send $$CTRL "setLzReceiveGas(uint32)" $(GAS) --account $(ACCOUNT) --rpc-url $(CURTIS_RPC) >/dev/null; \
-	echo "  gas ahora  $$(cast call $$CTRL 'lzReceiveGas()(uint32)' --rpc-url $(CURTIS_RPC) | awk '{print $$1}')"
+	echo "  gas antes  $$(cast call $$CTRL 'lzReceiveGas()(uint128)' --rpc-url $(CURTIS_RPC) | awk '{print $$1}')"; \
+	cast send $$CTRL "setLzReceiveGas(uint128)" $(GAS) --account $(ACCOUNT) --rpc-url $(CURTIS_RPC) >/dev/null; \
+	echo "  gas ahora  $$(cast call $$CTRL 'lzReceiveGas()(uint128)' --rpc-url $(CURTIS_RPC) | awk '{print $$1}')"
 
 lz-status: ## show the active DVN set on both sides and the current message fee
 	@CURTIS_RPC=$(CURTIS_RPC) RH_RPC=$(RH_RPC) RH_EID=$(RH_EID) CURTIS_EID=$(CURTIS_EID) \
