@@ -41,7 +41,7 @@ env = $(shell for f in $(DEPLOY_FILES); do \
         if [ -n "$$v" ]; then echo $$v; break; fi; done)
 
 .PHONY: help wallet balances gas build test test-ts table deploy deploy-mocks deploy-apechain \
-        deploy-robinhood peers delegate dvn fund-vault quote fulfill addresses verify env art crosschain deploy-spore spore-params spore-env lz-send lz-recv lz-uln-send lz-uln-recv lz-status lz-gas deploy-base peers-base verify-base clean
+        deploy-robinhood peers delegate dvn fund-vault quote fulfill addresses verify env art crosschain deploy-spore spore-params spore-env lz-send lz-recv lz-uln-send lz-uln-recv lz-status lz-gas lz-recover deploy-base peers-base verify-base clean
 .PHONY: $(shell seq 1 6 | sed 's/^/activate-/')
 
 help:
@@ -247,6 +247,10 @@ lz-gas: ## set the gas the executor is given on the destination (GAS=500000)
 	echo "  gas antes  $$(cast call $$CTRL 'lzReceiveGas()(uint128)' --rpc-url $(CURTIS_RPC) | awk '{print $$1}')"; \
 	cast send $$CTRL "setLzReceiveGas(uint128)" $(GAS) --account $(ACCOUNT) --rpc-url $(CURTIS_RPC) >/dev/null; \
 	echo "  gas ahora  $$(cast call $$CTRL 'lzReceiveGas()(uint128)' --rpc-url $(CURTIS_RPC) | awk '{print $$1}')"
+
+lz-recover: ## deliver a verified message stuck behind unverified nonces (GUID= NONCE= MESSAGE=)
+	@GUID=$(GUID) NONCE=$(NONCE) MESSAGE=$(MESSAGE) ACCOUNT=$(ACCOUNT) RH_RPC=$(RH_RPC) RH_ENDPOINT=$(RH_ENDPOINT) SRC_EID=$(CURTIS_EID) \
+	bash scripts/lz-recover.sh
 
 lz-status: ## show the active DVN set on both sides and the current message fee
 	@CURTIS_RPC=$(CURTIS_RPC) RH_RPC=$(RH_RPC) RH_EID=$(RH_EID) CURTIS_EID=$(CURTIS_EID) \
