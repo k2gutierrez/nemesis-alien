@@ -8,3 +8,7 @@ typechain-types/
 deployments/
 .env
 lib/
+
+# Shell helpers stay local: the deployment and recovery flows live in Foundry scripts.
+scripts/**/*.sh
+scripts/*.sh
