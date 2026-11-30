@@ -41,7 +41,7 @@ env = $(shell for f in $(DEPLOY_FILES); do \
         if [ -n "$$v" ]; then echo $$v; break; fi; done)
 
 .PHONY: help wallet balances gas build test test-ts table deploy deploy-mocks deploy-apechain \
-        deploy-robinhood peers delegate dvn fund-vault quote fulfill addresses verify env art crosschain deploy-spore spore-params spore-env lz-send lz-recv lz-uln-send lz-uln-recv lz-status deploy-base peers-base verify-base clean
+        deploy-robinhood peers delegate dvn fund-vault quote fulfill addresses verify env art crosschain deploy-spore spore-params spore-env lz-send lz-recv lz-uln-send lz-uln-recv lz-status lz-gas deploy-base peers-base verify-base clean
 .PHONY: $(shell seq 1 6 | sed 's/^/activate-/')
 
 help:
@@ -237,6 +237,16 @@ lz-uln-recv: ## set a 1-DVN ULN config on the collection OApp
 	DVN=$(DVN_ROBINHOOD) SENDER=$$(cast wallet address --account $(ACCOUNT)) \
 	forge script script/SetLzUln.s.sol --account $(ACCOUNT) \
 	--sender $$(cast wallet address --account $(ACCOUNT)) --rpc-url $(RH_RPC) --broadcast
+
+GAS ?= 500000
+
+lz-gas: ## set the gas the executor is given on the destination (GAS=500000)
+	@CTRL=$(call env,MISSION_CONTROL); \
+	test -n "$$CTRL" || { echo "no MissionControl in deployments/"; exit 1; }; \
+	echo "  control    $$CTRL"; \
+	echo "  gas antes  $$(cast call $$CTRL 'lzReceiveGas()(uint32)' --rpc-url $(CURTIS_RPC) | awk '{print $$1}')"; \
+	cast send $$CTRL "setLzReceiveGas(uint32)" $(GAS) --account $(ACCOUNT) --rpc-url $(CURTIS_RPC) >/dev/null; \
+	echo "  gas ahora  $$(cast call $$CTRL 'lzReceiveGas()(uint32)' --rpc-url $(CURTIS_RPC) | awk '{print $$1}')"
 
 lz-status: ## show the active DVN set on both sides and the current message fee
 	@CURTIS_RPC=$(CURTIS_RPC) RH_RPC=$(RH_RPC) RH_EID=$(RH_EID) CURTIS_EID=$(CURTIS_EID) \
