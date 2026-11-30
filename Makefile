@@ -41,7 +41,7 @@ env = $(shell for f in $(DEPLOY_FILES); do \
         if [ -n "$$v" ]; then echo $$v; break; fi; done)
 
 .PHONY: help wallet balances gas build test test-ts table deploy deploy-mocks deploy-apechain \
-        deploy-robinhood peers delegate dvn fund-vault quote fulfill addresses verify env art crosschain deploy-spore spore-params spore-env lz-send lz-recv lz-uln-send lz-uln-recv lz-status lz-gas lz-recover recover deploy-base peers-base verify-base clean
+        deploy-robinhood peers delegate dvn fund-vault quote fulfill addresses verify env art crosschain deploy-spore spore-params spore-env lz-send lz-recv lz-uln-send lz-uln-recv lz-status lz-gas lz-recover recover lz-send-rh redeem-policy vault-fund deploy-base peers-base verify-base clean
 .PHONY: $(shell seq 1 6 | sed 's/^/activate-/')
 
 help:
@@ -253,6 +253,32 @@ lz-gas: ## set the gas the executor is given on the destination (GAS=500000)
 STUCK_GUID  := 0x43e59dff5a6dc9ed14633cc931d130b05a4263796086d70a3a6c7b1b7cd5460e
 STUCK_NONCE := 3
 STUCK_MSG   := 0x00000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000000006000000000000000000000000000000000000000000000000000000000000000d0000000000000000000000000000000000000000000000000000000000000001000000000000000000000000051d3f8840a437ef2c43b2fa05e797db0176a0ce0000000000000000000000000000000000000000000000000de0b6b3a764000000000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004
+
+lz-send-rh: ## declare the DVNs the collection uses to SEND back to ApeChain
+	@LZ_ENDPOINT=$(RH_ENDPOINT) REF_OAPP=$(REF_ROBINHOOD) OAPP=$(call env,MISSION_RECEIVER) \
+	LIB=$(APECHAIN_SENDLIB) EID=$(CURTIS_EID) COPY_EXECUTOR=true COPY_ULN=true \
+	SENDER=$$(cast wallet address --account $(ACCOUNT)) \
+	forge script script/CopyLzConfig.s.sol --account $(ACCOUNT) \
+	--sender $$(cast wallet address --account $(ACCOUNT)) --rpc-url $(RH_RPC) --broadcast
+
+REDEEM_BASE ?= 100ether
+REDEEM_PER  ?= 10ether
+
+redeem-policy: ## price the redemption on the collection (REDEEM_BASE, REDEEM_PER)
+	@ALIEN=$(call env,ALIEN); test -n "$$ALIEN" || { echo "no collection in deployments/"; exit 1; }; \
+	echo "  alien $$ALIEN"; \
+	cast send $$ALIEN "setRedemptionPolicy(uint256,uint256)" $(REDEEM_BASE) $(REDEEM_PER) \
+	  --account $(ACCOUNT) --rpc-url $(RH_RPC) >/dev/null; \
+	echo "  base $(REDEEM_BASE) + $(REDEEM_PER) por energía"
+
+VAULT_ORE ?= 1000ether
+
+vault-fund: ## put ORE in the vault so redemptions can be paid (VAULT_ORE=1000ether)
+	@VAULT=$(call env,VAULT); ORE=$(call env,ORE); \
+	test -n "$$VAULT" && test -n "$$ORE" || { echo "no vault in deployments/"; exit 1; }; \
+	cast send $$ORE "approve(address,uint256)" $$VAULT $(VAULT_ORE) --account $(ACCOUNT) --rpc-url $(CURTIS_RPC) >/dev/null; \
+	cast send $$VAULT "fund(uint256)" $(VAULT_ORE) --account $(ACCOUNT) --rpc-url $(CURTIS_RPC) >/dev/null; \
+	echo "  vault $$VAULT ahora tiene $$(cast call $$VAULT 'reserve()(uint256)' --rpc-url $(CURTIS_RPC) | awk '{print $$1}') wei de ORE"
 
 recover: ## deliver the message stuck behind dead nonces (three tiny Robinhood transactions)
 	@GUID=$(STUCK_GUID) NONCE=$(STUCK_NONCE) MESSAGE=$(STUCK_MSG) ACCOUNT=$(ACCOUNT) \
