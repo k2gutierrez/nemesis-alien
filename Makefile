@@ -172,7 +172,7 @@ art: ## seed pixel art for Aliens after the deploy (FROM=13 TO=<pre-seed up to>)
 	--sender $$(cast wallet address --account $(ACCOUNT)) --rpc-url $(RH_RPC) --broadcast --slow
 
 crosschain: ## send one Feed end to end and wait for delivery (ALIEN_ID=1)
-	@ALIEN_ID=$(or $(ALIEN),1) ACCOUNT=$(ACCOUNT) RH_RPC=$(RH_RPC) bash scripts/crosschain-test.sh
+	@ALIEN_ID=$(or $(ALIEN),1) ACCOUNT=$(ACCOUNT) CURTIS_RPC=$(CURTIS_RPC) RH_RPC=$(RH_RPC) bash scripts/crosschain-test.sh
 
 deploy-spore: ## deploy the SPORE test collection (cheap economics, own name)
 	@TRAIT_ROOT=$$(cd ../frontend && node scripts/build-trait-table.mjs 12) OPEN_MINT=true OPEN_MINT_CAP=2 \

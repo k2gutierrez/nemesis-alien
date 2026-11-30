@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Sends one Feed from Curtis to Base Sepolia and waits for it to land.
+# Sends one Feed from ApeChain and waits for it to land on the collection chain.
 # Proves the LayerZero lane end to end, independently of the UI.
 #
 #   ALIEN_ID=1 bash scripts/crosschain-test.sh
@@ -11,9 +11,18 @@ CURTIS_RPC=${CURTIS_RPC:-https://curtis.rpc.caldera.xyz/http}
 RH_RPC=${RH_RPC:-https://sepolia.base.org}
 ALIEN_ID=${ALIEN_ID:-1}
 
-get() { grep -h "^NEXT_PUBLIC_$1=" deployments/*.env 2>/dev/null | head -1 | cut -d= -f2; }
+# The active build wins over the stale testnet files, same order as the Makefile.
+get() { for f in deployments/spore.env deployments/apechain.env deployments/robinhood.env; do
+  v=$(grep -h "^NEXT_PUBLIC_$1=" "$f" 2>/dev/null | head -1 | cut -d= -f2); [ -n "$v" ] && { printf '%s' "$v"; return; }; done; }
 CONTROL=$(get MISSION_CONTROL); RECEIVER=$(get MISSION_RECEIVER); GEM=$(get ORE)
 [ -n "$CONTROL" ] && [ -n "$RECEIVER" ] || { echo "missing addresses in deployments/"; exit 1; }
+
+# Fail loudly here rather than sending a transaction to an address with no contract behind it.
+for pair in "$CONTROL:$CURTIS_RPC:control" "$RECEIVER:$RH_RPC:receiver"; do
+  addr=${pair%%:*}; rest=${pair#*:}; rpc=${rest%%:*}; name=${rest#*:}
+  code=$(cast code "$addr" --rpc-url "$rpc" 2>/dev/null)
+  [ "${#code}" -gt 10 ] || { echo "$name $addr has no code on $rpc"; exit 1; }
+done
 
 echo "control   $CONTROL"
 echo "receiver  $RECEIVER"
