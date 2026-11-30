@@ -18,11 +18,19 @@ CONTROL=$(get MISSION_CONTROL); RECEIVER=$(get MISSION_RECEIVER); GEM=$(get ORE)
 [ -n "$CONTROL" ] && [ -n "$RECEIVER" ] || { echo "missing addresses in deployments/"; exit 1; }
 
 # Fail loudly here rather than sending a transaction to an address with no contract behind it.
-for pair in "$CONTROL:$CURTIS_RPC:control" "$RECEIVER:$RH_RPC:receiver"; do
-  addr=${pair%%:*}; rest=${pair#*:}; rpc=${rest%%:*}; name=${rest#*:}
-  code=$(cast code "$addr" --rpc-url "$rpc" 2>/dev/null)
-  [ "${#code}" -gt 10 ] || { echo "$name $addr has no code on $rpc"; exit 1; }
-done
+check_code() {
+  local name=$1 addr=$2 rpc=$3 code=""
+  # the Robinhood RPC is load balanced and sometimes answers "no code" for a live contract
+  for attempt in 1 2 3 4 5; do
+    code=$(cast code "$addr" --rpc-url "$rpc" 2>/dev/null)
+    [ "${#code}" -gt 10 ] && return 0
+    sleep 2
+  done
+  echo "$name $addr has no code on $rpc"
+  return 1
+}
+check_code control "$CONTROL" "$CURTIS_RPC" || exit 1
+check_code receiver "$RECEIVER" "$RH_RPC" || exit 1
 
 echo "control   $CONTROL"
 echo "receiver  $RECEIVER"

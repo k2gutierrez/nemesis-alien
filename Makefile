@@ -106,11 +106,12 @@ deploy-robinhood: ## only the collection
 peers: ## set the LayerZero peer on both sides (run once, after deploy)
 	@CONTROL=$(call env,MISSION_CONTROL); RECEIVER=$(call env,MISSION_RECEIVER); \
 	test -n "$$CONTROL" && test -n "$$RECEIVER" || { echo "deploy first: missing addresses"; exit 1; }; \
-	for pair in "control:$$CONTROL:$(CURTIS_RPC)" "receiver:$$RECEIVER:$(RH_RPC)"; do \
-	  name=$${pair%%:*}; rest=$${pair#*:}; addr=$${rest%%:*}; rpc=$${rest#*:}; \
-	  code=$$(cast code $$addr --rpc-url $$rpc 2>/dev/null); \
-	  [ "$${#code}" -gt 10 ] || { echo "  $name $$addr has no code on $$rpc -- deploy that side first"; exit 1; }; \
-	done; \
+	check_code() { name=$$1; addr=$$2; rpc=$$3; code=""; \
+	  for i in 1 2 3 4 5; do code=$$(cast code $$addr --rpc-url $$rpc 2>/dev/null); \
+	    [ "$${#code}" -gt 10 ] && return 0; sleep 2; done; \
+	  echo "  $$name $$addr has no code on $$rpc"; exit 1; }; \
+	check_code control "$$CONTROL" "$(CURTIS_RPC)"; \
+	check_code receiver "$$RECEIVER" "$(RH_RPC)"; \
 	echo "control $$CONTROL  receiver $$RECEIVER"; \
 	cast send $$CONTROL "setRobinhoodPeer(address)" $$RECEIVER --account $(ACCOUNT) --rpc-url $(CURTIS_RPC); \
 	cast send $$RECEIVER "setApechainPeer(address)" $$CONTROL --account $(ACCOUNT) --rpc-url $(RH_RPC); \
