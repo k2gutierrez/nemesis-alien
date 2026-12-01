@@ -2,6 +2,7 @@
 pragma solidity ^0.8.28;
 
 import {Script, console2} from "forge-std/Script.sol";
+import {Deployment} from "./lib/Deployment.sol";
 
 import {NemesisAlien} from "../contracts/robinhood/NemesisAlien.sol";
 import {AlienData} from "../contracts/robinhood/AlienData.sol";
@@ -31,7 +32,7 @@ import {MissionTypes} from "../contracts/shared/MissionTypes.sol";
  *      receiver is still deployed so its wiring can be exercised; switch with
  *      `setMissionReceiver` when a transport exists.
  */
-contract DeploySpore is Script {
+contract DeploySpore is Deployment {
     // Canonical ERC-6551 / Tokenbound addresses on Robinhood Chain. They must stay canonical:
     // AccountV3 and AccountProxy have their references baked into the runtime bytecode.
     address internal constant REGISTRY = 0x000000006551c19487814612e58FE06813775758;
@@ -120,7 +121,7 @@ contract DeploySpore is Script {
         console2.log("Trait root      ", vm.toString(root));
         console2.log("Tokens minted   ", SEED_SUPPLY);
         console2.log("");
-        _writeEnv(data, alien, receiver, deployer, root);
+        _save(data, alien, receiver, deployer, root);
 
         console2.log("");
         console2.log("Try:");
@@ -186,21 +187,32 @@ contract DeploySpore is Script {
         }
     }
 
-    function _writeEnv(
+    /// @dev Writes the collection half into the one deployment file. The ApeChain half is kept as
+    ///      it was: deployed earlier, or still zero on a fresh install.
+    function _save(
         AlienData data,
         NemesisAlien alien,
         MissionReceiver receiver,
         address deployer,
         bytes32 root
     ) internal {
-        // Built incrementally: one string.concat with five addresses overflows the stack.
-        string memory out = string.concat("NEXT_PUBLIC_CHAIN_ID=", vm.toString(block.chainid), "\n");
-        out = string.concat(out, "NEXT_PUBLIC_ALIEN=", vm.toString(address(alien)), "\n");
-        out = string.concat(out, "NEXT_PUBLIC_ALIEN_DATA=", vm.toString(address(data)), "\n");
-        out = string.concat(out, "NEXT_PUBLIC_MISSION_RECEIVER=", vm.toString(address(receiver)), "\n");
-        out = string.concat(out, "NEXT_PUBLIC_DEPLOYER=", vm.toString(deployer), "\n");
-        out = string.concat(out, "NEXT_PUBLIC_TRAIT_ROOT=", vm.toString(root), "\n");
-        vm.writeFile("deployments/spore.env", out);
+        Config memory c;
+        if (vm.exists(_path())) c = load();
+
+        c.deployer = deployer;
+        c.rob.chainId = block.chainid;
+        c.rob.eid = uint32(vm.envOr("APECHAIN_REVERSE_EID", uint256(30416)));
+        c.rob.endpoint = vm.envAddress("LAYERZERO_ENDPOINT");
+        c.rob.alien = address(alien);
+        c.rob.data = address(data);
+        c.rob.renderer = address(alien.renderer());
+        c.rob.receiver = address(receiver);
+        c.rob.redeemer = address(alien.redemptionDispatcher());
+        c.rob.validator = alien.getTransferValidator();
+        c.rob.traitRoot = root;
+        c.rob.rpc = vm.envOr("RH_RPC", string(""));
+
+        save(c);
     }
 
     // ---------------------------------------------------------------------

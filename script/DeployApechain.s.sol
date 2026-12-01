@@ -2,6 +2,7 @@
 pragma solidity ^0.8.28;
 
 import {Script, console2} from "forge-std/Script.sol";
+import {Deployment} from "./lib/Deployment.sol";
 
 import {MissionControl} from "../contracts/apechain/MissionControl.sol";
 import {RedemptionVault} from "../contracts/apechain/RedemptionVault.sol";
@@ -30,7 +31,7 @@ import {MissionTypes} from "../contracts/shared/MissionTypes.sol";
  *      Run:
  *        forge script script/DeployApechain.s.sol --rpc-url $RPC --broadcast
  */
-contract DeployApechain is Script {
+contract DeployApechain is Deployment {
     function run() external {
         // Seeded by the Makefile / deploy script from `cast wallet address --account $ACCOUNT`.
         // Reading msg.sender here would return Foundry's default sender, not the keystore account.
@@ -89,7 +90,7 @@ contract DeployApechain is Script {
             console2.log("  control.setParams(<activationId>, <price>, true)   for each activation");
         }
 
-        _writeEnv(vault, control, gem, burnSink);
+        _save(vault, control, gem, burnSink);
 
         console2.log("Still to do after this:");
         console2.log("  0. fund the burn sink only if it is a contract that must forward the GEM");
@@ -104,14 +105,24 @@ contract DeployApechain is Script {
     }
 
     /// @dev Machine-readable output so the shell orchestrator can build web/.env.local.
-    function _writeEnv(RedemptionVault vault, MissionControl control, address gem, address burnSink) internal {
-        address vrng = vm.envAddress("VRNG_ADDRESS");
-        string memory out = string.concat("NEXT_PUBLIC_MISSION_CONTROL=", vm.toString(address(control)), "\n");
-        out = string.concat(out, "NEXT_PUBLIC_VAULT=", vm.toString(address(vault)), "\n");
-        out = string.concat(out, "NEXT_PUBLIC_ORE=", vm.toString(gem), "\n");
-        out = string.concat(out, "NEXT_PUBLIC_BURN_SINK=", vm.toString(burnSink), "\n");
-        out = string.concat(out, "NEXT_PUBLIC_VRNG=", vm.toString(vrng), "\n");
-        out = string.concat(out, "NEXT_PUBLIC_APE_CHAIN_ID=", vm.toString(block.chainid), "\n");
-        vm.writeFile("deployments/apechain.env", out);
+    /// @dev The ApeChain half is written into the one deployment file the rest of the scripts read.
+    ///      The Robinhood half is kept as-is: it was written by the collection deploy, or it is
+    ///      still zero if this is the first half being deployed.
+    function _save(RedemptionVault vault, MissionControl control, address gem, address burnSink) internal {
+        Config memory c;
+        if (vm.exists(_path())) c = load();
+
+        c.deployer = vm.envAddress("SENDER");
+        c.ape.chainId = block.chainid;
+        c.ape.eid = uint32(vm.envUint("APE_EID"));
+        c.ape.endpoint = vm.envAddress("LAYERZERO_ENDPOINT");
+        c.ape.control = address(control);
+        c.ape.vault = address(vault);
+        c.ape.ore = gem;
+        c.ape.vrng = vm.envAddress("VRNG_ADDRESS");
+        c.ape.sink = burnSink;
+        c.ape.rpc = vm.envOr("APE_RPC", string(""));
+
+        save(c);
     }
 }
