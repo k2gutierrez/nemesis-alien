@@ -24,7 +24,7 @@ BROADCAST = forge script $(1) --account $(ACCOUNT) --sender $(SENDER) --broadcas
 
 .DEFAULT_GOAL := help
 .PHONY: help build test test-ts table inspect verify status quote env wire \
-        crosschain recover params deploy-mocks deploy-apechain deploy-collection
+        crosschain recover params deploy-mocks deploy-apechain deploy-apechain-native deploy-collection
 
 help: ## list every target
 	@grep -hE '^[a-z-]+:.*##' $(MAKEFILE_LIST) \
@@ -92,6 +92,19 @@ deploy-apechain: ## deploy the vault and the control (needs ORE and VRNG)
 	  VRNG_ADDRESS=$(VRNG) BURN_SINK=$(or $(SINK),0x000000000000000000000000000000000000dEaD) \
 	  LAYERZERO_ENDPOINT=$(APE_ENDPOINT) ROBINHOOD_EID=$(RH_EID) SENDER=$(SENDER) \
 	  forge script script/DeployApechain.s.sol \
+	  --account $(ACCOUNT) --sender $(SENDER) --rpc-url $(APE_RPC) --broadcast --slow
+
+# ApeChain's own randomness provider (NativeVRNG, UUPS proxy).
+NATIVE_VRNG ?= 0xB9B0d73104BE5e286142258204AA497435a97415
+ADAPTER_FUND ?= 2ether
+
+deploy-apechain-native: ## vault + control behind the real ApeChain vRNG adapter
+	@NATIVE_VRNG=$(NATIVE_VRNG) ADAPTER_FUND=$(ADAPTER_FUND) \
+	  GEM_ADDRESS=$(ORE) PNINE_ADDRESS=0x0000000000000000000000000000000000000000 \
+	  VRNG_ADDRESS=0x0000000000000000000000000000000000000000 \
+	  BURN_SINK=$(or $(SINK),0x000000000000000000000000000000000000dEaD) \
+	  LAYERZERO_ENDPOINT=$(APE_ENDPOINT) ROBINHOOD_EID=$(RH_EID) APE_EID=$(APE_EID) APE_RPC=$(APE_RPC) \
+	  SENDER=$(SENDER) forge script script/DeployApechain.s.sol \
 	  --account $(ACCOUNT) --sender $(SENDER) --rpc-url $(APE_RPC) --broadcast --slow
 
 deploy-collection: ## deploy the collection on Robinhood

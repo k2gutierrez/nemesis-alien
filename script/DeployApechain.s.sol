@@ -3,6 +3,7 @@ pragma solidity ^0.8.28;
 
 import {Script, console2} from "forge-std/Script.sol";
 import {Deployment} from "./lib/Deployment.sol";
+import {ApeChainVRNGAdapter} from "../contracts/apechain/ApeChainVRNGAdapter.sol";
 
 import {MissionControl} from "../contracts/apechain/MissionControl.sol";
 import {RedemptionVault} from "../contracts/apechain/RedemptionVault.sol";
@@ -42,11 +43,19 @@ contract DeployApechain is Deployment {
         address gem = vm.envAddress("GEM_ADDRESS");
         address pnine = vm.envAddress("PNINE_ADDRESS");
         address vrng = vm.envAddress("VRNG_ADDRESS");
+        // Set NATIVE_VRNG to deploy the adapter in front of ApeChain's provider. The control keeps
+        // talking to IVRNG; the adapter hides the different request/callback shape and the fee.
+        address nativeVrng = vm.envOr("NATIVE_VRNG", address(0));
         // GEM has no burn function, so payments are locked in this address forever.
         address burnSink = vm.envAddress("BURN_SINK");
         address owner = vm.envOr("OWNER", deployer);
 
         vm.startBroadcast();
+        ApeChainVRNGAdapter adapter;
+        if (nativeVrng != address(0)) {
+            adapter = new ApeChainVRNGAdapter(nativeVrng, owner);
+            vrng = address(adapter);
+        }
 
         RedemptionVault vault = new RedemptionVault(gem, owner);
         MissionControl control =
@@ -54,6 +63,12 @@ contract DeployApechain is Deployment {
 
         // The vault trusts exactly one controller.
         vault.setMissionControl(address(control));
+
+        if (address(adapter) != address(0)) {
+            adapter.setConsumer(address(control));
+            uint256 fundAmount = vm.envOr("ADAPTER_FUND", uint256(0));
+            if (fundAmount > 0) adapter.fund{ value: fundAmount }();
+        }
 
         // Prices taken from the constants documented in MissionTypes. Mutation is described there
         // as "tunable" and Feed as ">= 1,000", so both use a working default that the owner can
@@ -90,7 +105,7 @@ contract DeployApechain is Deployment {
             console2.log("  control.setParams(<activationId>, <price>, true)   for each activation");
         }
 
-        _save(vault, control, gem, burnSink);
+        _save(vault, control, gem, burnSink, vrng);
 
         console2.log("Still to do after this:");
         console2.log("  0. fund the burn sink only if it is a contract that must forward the GEM");
@@ -108,7 +123,7 @@ contract DeployApechain is Deployment {
     /// @dev The ApeChain half is written into the one deployment file the rest of the scripts read.
     ///      The Robinhood half is kept as-is: it was written by the collection deploy, or it is
     ///      still zero if this is the first half being deployed.
-    function _save(RedemptionVault vault, MissionControl control, address gem, address burnSink) internal {
+    function _save(RedemptionVault vault, MissionControl control, address gem, address burnSink, address vrng) internal {
         Config memory c;
         if (vm.exists(_path())) c = load();
 
@@ -119,7 +134,9 @@ contract DeployApechain is Deployment {
         c.ape.control = address(control);
         c.ape.vault = address(vault);
         c.ape.ore = gem;
-        c.ape.vrng = vm.envAddress("VRNG_ADDRESS");
+        c.ape.vrng = vrng;
+        c.ape.vrngNative = vm.envOr("NATIVE_VRNG", address(0));
+        c.ape.vrngKind = c.ape.vrngNative == address(0) ? "mock" : "native";
         c.ape.sink = burnSink;
         c.ape.rpc = vm.envOr("APE_RPC", string(""));
 
