@@ -741,9 +741,17 @@ contract NemesisAlien is ERC721A, Ownable2Step, ERC2981, ICreatorToken, NemesisI
     }
 
     function setRedemptionDispatcher(address newDispatcher) external onlyOwner {
-        // Same object as the receiver, so it gets the same proof of identity: a contract that
-        // credits burns for this collection. Otherwise `redeem` burns the token and calls into
-        // something that cannot send the order, with no error until the user has already lost it.
+        // Zero is a deliberate unwiring: redemption stops, and `redeem` says so with
+        // RedemptionTransportUnset instead of burning into a dead call.
+        if (newDispatcher == address(0)) {
+            emit RedemptionDispatcherUpdated(address(redemptionDispatcher), address(0));
+            redemptionDispatcher = IRedemptionDispatcher(address(0));
+            return;
+        }
+
+        // Anything else must prove it is the transport for THIS collection. A valid contract at the
+        // wrong address takes the call and does nothing useful, which is the failure that costs a
+        // token before anyone notices.
         if (newDispatcher.code.length == 0) revert ZeroAddress();
         bool looksRight;
         try IMissionReceiverLike(newDispatcher).APECHAIN_EID() returns (uint32) {
