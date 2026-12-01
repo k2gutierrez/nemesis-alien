@@ -86,9 +86,9 @@ deploy-mocks: ## deploy the ORE and vRNG stand-ins on ApeChain
 	@SENDER=$(SENDER) forge script script/DeployTestnetMocks.s.sol \
 	  --account $(ACCOUNT) --sender $(SENDER) --rpc-url $(APE_RPC) --broadcast --slow
 
-deploy-apechain: ## deploy the vault and the control (needs ORE and VRNG)
-	@test -n "$(ORE)" -a -n "$(VRNG)" || { echo "need ORE and VRNG addresses"; exit 1; }
-	@GEM_ADDRESS=$(ORE) PNINE_ADDRESS=0x0000000000000000000000000000000000000000 \
+deploy-apechain: ## deploy the vault and the control (needs VRNG; ore comes from the file)
+	@test -n "$(VRNG)" || { echo "need VRNG address"; exit 1; }
+	@PNINE_ADDRESS=0x0000000000000000000000000000000000000000 \
 	  VRNG_ADDRESS=$(VRNG) BURN_SINK=$(or $(SINK),0x000000000000000000000000000000000000dEaD) \
 	  LAYERZERO_ENDPOINT=$(APE_ENDPOINT) ROBINHOOD_EID=$(RH_EID) SENDER=$(SENDER) \
 	  forge script script/DeployApechain.s.sol \
@@ -100,7 +100,7 @@ ADAPTER_FUND ?= 2ether
 
 deploy-apechain-native: ## vault + control behind the real ApeChain vRNG adapter
 	@NATIVE_VRNG=$(NATIVE_VRNG) ADAPTER_FUND=$(ADAPTER_FUND) \
-	  GEM_ADDRESS=$(ORE) PNINE_ADDRESS=0x0000000000000000000000000000000000000000 \
+	  PNINE_ADDRESS=0x0000000000000000000000000000000000000000 \
 	  VRNG_ADDRESS=0x0000000000000000000000000000000000000000 \
 	  BURN_SINK=$(or $(SINK),0x000000000000000000000000000000000000dEaD) \
 	  LAYERZERO_ENDPOINT=$(APE_ENDPOINT) ROBINHOOD_EID=$(RH_EID) APE_EID=$(APE_EID) APE_RPC=$(APE_RPC) \

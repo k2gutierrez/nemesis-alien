@@ -40,7 +40,12 @@ contract DeployApechain is Deployment {
 
         address endpoint = vm.envAddress("LAYERZERO_ENDPOINT");
         uint32 robinhoodEid = uint32(vm.envUint("ROBINHOOD_EID"));
-        address gem = vm.envAddress("GEM_ADDRESS");
+        // The ore token is usually already deployed and recorded; only a first run has to pass it.
+        address gem = vm.envOr("GEM_ADDRESS", address(0));
+        if (gem == address(0) && vm.exists(_path())) {
+            gem = load().ape.ore;
+        }
+        require(gem != address(0), "pass GEM_ADDRESS, or record apechain.ore in the deployment file");
         address pnine = vm.envAddress("PNINE_ADDRESS");
         address vrng = vm.envAddress("VRNG_ADDRESS");
         // Set NATIVE_VRNG to deploy the adapter in front of ApeChain's provider. The control keeps
