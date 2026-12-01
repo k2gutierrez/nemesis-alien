@@ -121,7 +121,7 @@ contract DeploySpore is Deployment {
         console2.log("Trait root      ", vm.toString(root));
         console2.log("Tokens minted   ", SEED_SUPPLY);
         console2.log("");
-        _save(data, alien, receiver, deployer, root);
+        // the deployment file is written by `make record`, from the broadcast artifact
 
         console2.log("");
         console2.log("Try:");
@@ -189,31 +189,7 @@ contract DeploySpore is Deployment {
 
     /// @dev Writes the collection half into the one deployment file. The ApeChain half is kept as
     ///      it was: deployed earlier, or still zero on a fresh install.
-    function _save(
-        AlienData data,
-        NemesisAlien alien,
-        MissionReceiver receiver,
-        address deployer,
-        bytes32 root
-    ) internal {
-        Config memory c;
-        if (vm.exists(_path())) c = load();
 
-        c.deployer = deployer;
-        c.rob.chainId = block.chainid;
-        c.rob.eid = uint32(vm.envOr("APECHAIN_REVERSE_EID", uint256(30416)));
-        c.rob.endpoint = vm.envAddress("LAYERZERO_ENDPOINT");
-        c.rob.alien = address(alien);
-        c.rob.data = address(data);
-        c.rob.renderer = address(alien.renderer());
-        c.rob.receiver = address(receiver);
-        c.rob.redeemer = address(alien.redemptionDispatcher());
-        c.rob.validator = alien.getTransferValidator();
-        c.rob.traitRoot = root;
-        c.rob.rpc = vm.envOr("RH_RPC", string(""));
-
-        save(c);
-    }
 
     // ---------------------------------------------------------------------
     // Sealed trait table (demo)

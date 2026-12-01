@@ -109,8 +109,7 @@ contract DeployApechain is Deployment {
             console2.log("  vault.setMissionControl(<MissionControl>)");
             console2.log("  control.setParams(<activationId>, <price>, true)   for each activation");
         }
-
-        _save(vault, control, gem, burnSink, vrng);
+        // the deployment file is written by `make record`, from the broadcast artifact
 
         console2.log("Still to do after this:");
         console2.log("  0. fund the burn sink only if it is a contract that must forward the GEM");
@@ -128,23 +127,5 @@ contract DeployApechain is Deployment {
     /// @dev The ApeChain half is written into the one deployment file the rest of the scripts read.
     ///      The Robinhood half is kept as-is: it was written by the collection deploy, or it is
     ///      still zero if this is the first half being deployed.
-    function _save(RedemptionVault vault, MissionControl control, address gem, address burnSink, address vrng) internal {
-        Config memory c;
-        if (vm.exists(_path())) c = load();
 
-        c.deployer = vm.envAddress("SENDER");
-        c.ape.chainId = block.chainid;
-        c.ape.eid = uint32(vm.envUint("APE_EID"));
-        c.ape.endpoint = vm.envAddress("LAYERZERO_ENDPOINT");
-        c.ape.control = address(control);
-        c.ape.vault = address(vault);
-        c.ape.ore = gem;
-        c.ape.vrng = vrng;
-        c.ape.vrngNative = vm.envOr("NATIVE_VRNG", address(0));
-        c.ape.vrngKind = c.ape.vrngNative == address(0) ? "mock" : "native";
-        c.ape.sink = burnSink;
-        c.ape.rpc = vm.envOr("APE_RPC", string(""));
-
-        save(c);
-    }
 }
