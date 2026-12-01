@@ -6,6 +6,8 @@ broadcast/
 artifacts/
 typechain-types/
 deployments/
+# the shape of the file is documented and versioned; the live addresses are not
+!deployments/deployment.example.json
 .env
 lib/
 

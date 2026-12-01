@@ -10,6 +10,7 @@ import {IGEM} from "../interfaces/IGEM.sol";
 import {IPNINE} from "../interfaces/IPNINE.sol";
 import {IVRNG, IVRNGConsumer} from "../interfaces/IVRNG.sol";
 import {IRedemptionVault} from "../interfaces/IRedemptionVault.sol";
+import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
 
 /**
  * @title MissionControl
@@ -40,6 +41,8 @@ import {IRedemptionVault} from "../interfaces/IRedemptionVault.sol";
  *      reverts at the endpoint.
  */
 contract MissionControl is OApp, Ownable2Step, IVRNGConsumer {
+    using SafeERC20 for IGEM;
+
     // ---------------------------------------------------------------------
     // Wiring
     // ---------------------------------------------------------------------
@@ -106,6 +109,7 @@ contract MissionControl is OApp, Ownable2Step, IVRNGConsumer {
     // Events / errors
     // ---------------------------------------------------------------------
 
+    event GemBurned(address burner, uint256 amount);
     event ParamsUpdated(uint8 indexed activationId, uint256 price, bool enabled);
     event ActivationRequested(
         uint256 indexed requestId, uint8 indexed activationId, uint256 indexed alienId, address burner, uint256 amount
@@ -126,6 +130,7 @@ contract MissionControl is OApp, Ownable2Step, IVRNGConsumer {
     error SchemaMismatch(uint8 received);
     error NotAContract(address target);
     error BadCategory(uint8 categoryId);
+    error InsufficientAmount(uint256 userBalance);
 
     modifier whenNotPaused() {
         if (paused) revert IsPaused();
@@ -227,6 +232,7 @@ contract MissionControl is OApp, Ownable2Step, IVRNGConsumer {
 
         uint64 n = ++nonce[msg.sender];
         uint256 traceId = uint256(keccak256(abi.encode(msg.sender, n, activationId, alienId, block.chainid)));
+
         requestId = VRNG.requestRandomNumberWithTraceId(traceId);
 
         pendingByRequest[requestId] = Pending({
@@ -365,11 +371,19 @@ contract MissionControl is OApp, Ownable2Step, IVRNGConsumer {
     ///      supply stays where it is and the tokens are simply unreachable forever.
     ///      When PNINE is the zero address the holder gate is skipped, so any wallet can activate.
     function _takePayment(uint256 protagonistId, uint256 price) internal {
+        uint256 gemBalance = GEM.balanceOf(msg.sender);
+        if (gemBalance < price) {
+            revert InsufficientAmount(gemBalance);
+        }
+        
         address pnine = address(PNINE);
         if (pnine != address(0) && IPNINE(pnine).ownerOf(protagonistId) != msg.sender) {
             revert NotProtagonistOwner(protagonistId, msg.sender);
         }
-        GEM.transferFrom(msg.sender, BURN_SINK, price);
+
+        emit GemBurned(msg.sender, price);
+
+        GEM.safeTransferFrom(msg.sender, BURN_SINK, price);
     }
 
     function _send(MissionTypes.MissionOrder memory o) internal returns (bytes32 guid) {
