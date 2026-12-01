@@ -11,6 +11,7 @@ import {IPNINE} from "../interfaces/IPNINE.sol";
 import {IVRNG, IVRNGConsumer} from "../interfaces/IVRNG.sol";
 import {IRedemptionVault} from "../interfaces/IRedemptionVault.sol";
 import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
+import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 
 /**
  * @title MissionControl
@@ -40,7 +41,7 @@ import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol
  *      the same trick `MissionReceiver.dispatchRedemption` uses. Over-quoting is free; under-quoting
  *      reverts at the endpoint.
  */
-contract MissionControl is OApp, Ownable2Step, IVRNGConsumer {
+contract MissionControl is OApp, Ownable2Step, IVRNGConsumer, ReentrancyGuard {
     using SafeERC20 for IGEM;
 
     // ---------------------------------------------------------------------
@@ -181,7 +182,7 @@ contract MissionControl is OApp, Ownable2Step, IVRNGConsumer {
         uint8 categoryId,
         uint8 slot,
         MissionTypes.ParamTiming timing
-    ) external payable whenNotPaused returns (bytes32 guid) {
+    ) external payable whenNotPaused nonReentrant returns (bytes32 guid) {
         uint256 price = _priceOrRevert(activationId);
         if (categoryId >= MissionTypes.CAT_COUNT) revert BadCategory(categoryId);
         if (MissionTypes.needsEntropy(activationId)) revert EntropyRequired(activationId);
@@ -223,7 +224,7 @@ contract MissionControl is OApp, Ownable2Step, IVRNGConsumer {
         uint8 categoryId,
         uint8 slot,
         MissionTypes.ParamTiming timing
-    ) external whenNotPaused returns (uint256 requestId) {
+    ) external whenNotPaused nonReentrant returns (uint256 requestId) {
         uint256 price = _priceOrRevert(activationId);
         if (categoryId >= MissionTypes.CAT_COUNT) revert BadCategory(categoryId);
         if (!MissionTypes.needsEntropy(activationId)) revert EntropyNotNeeded(activationId);
@@ -257,7 +258,7 @@ contract MissionControl is OApp, Ownable2Step, IVRNGConsumer {
      *      ids: by the time this runs the GEM is already gone, and a revert here would strand the
      *      request with no way to recover it.
      */
-    function randomNumberCallback(uint256 requestId, uint256 randomNumber) external {
+    function randomNumberCallback(uint256 requestId, uint256 randomNumber) external nonReentrant {
         Pending storage p = pendingByRequest[requestId];
         if (p.status != Status.AwaitingEntropy) return; // unknown or already handled: ignore
 
@@ -271,7 +272,7 @@ contract MissionControl is OApp, Ownable2Step, IVRNGConsumer {
      * @dev Permissionless: the burner may do it, but so may a relayer. The LayerZero fee is paid
      *      here, which is why it was not taken at request time.
      */
-    function dispatch(uint256 requestId) external payable whenNotPaused returns (bytes32 guid) {
+    function dispatch(uint256 requestId) external payable whenNotPaused nonReentrant returns (bytes32 guid) {
         Pending storage p = pendingByRequest[requestId];
         if (p.status != Status.Ready) revert NotReady(requestId, p.status);
 
