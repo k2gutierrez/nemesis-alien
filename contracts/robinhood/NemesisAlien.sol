@@ -15,6 +15,11 @@ import { IRedemptionDispatcher } from "../interfaces/IRedemptionDispatcher.sol";
 import { MissionTypes } from "../shared/MissionTypes.sol";
 import { NemesisInventory } from "./NemesisInventory.sol";
 
+interface IMissionReceiverLike {
+    function ALIEN() external view returns (address);
+    function APECHAIN_EID() external view returns (uint32);
+}
+
 /**
  * @title NemesisAlien
  * @notice The Alien. Fully onchain, mutable only by proven GEM destruction on ApeChain.
@@ -196,6 +201,8 @@ contract NemesisAlien is ERC721A, Ownable2Step, ERC2981, ICreatorToken, NemesisI
     error ValidatorUnset();
     error RedemptionNotPriced();
     error InvalidSecurityLevel(uint8 level);
+    error WrongMissionReceiver(address newReceiver);
+    error WrongRedemptionDispatcher(address newDispatcher);
 
     modifier onlyMissionReceiver() {
         if (msg.sender != missionReceiver) revert OnlyMissionReceiver();
@@ -704,6 +711,15 @@ contract NemesisAlien is ERC721A, Ownable2Step, ERC2981, ICreatorToken, NemesisI
     }
 
     function setMissionReceiver(address newReceiver) external onlyOwner {
+        if (newReceiver.code.length == 0) revert ZeroAddress();
+        bool looksRight;
+        try IMissionReceiverLike(newReceiver).APECHAIN_EID() returns (uint32) {
+            looksRight = IMissionReceiverLike(newReceiver).ALIEN() == address(this);
+        } catch {
+            looksRight = false;
+        }
+        if (!looksRight) revert WrongMissionReceiver(newReceiver);
+
         emit MissionReceiverUpdated(missionReceiver, newReceiver);
         missionReceiver = newReceiver;
     }
@@ -725,6 +741,18 @@ contract NemesisAlien is ERC721A, Ownable2Step, ERC2981, ICreatorToken, NemesisI
     }
 
     function setRedemptionDispatcher(address newDispatcher) external onlyOwner {
+        // Same object as the receiver, so it gets the same proof of identity: a contract that
+        // credits burns for this collection. Otherwise `redeem` burns the token and calls into
+        // something that cannot send the order, with no error until the user has already lost it.
+        if (newDispatcher.code.length == 0) revert ZeroAddress();
+        bool looksRight;
+        try IMissionReceiverLike(newDispatcher).APECHAIN_EID() returns (uint32) {
+            looksRight = IMissionReceiverLike(newDispatcher).ALIEN() == address(this);
+        } catch {
+            looksRight = false;
+        }
+        if (!looksRight) revert WrongRedemptionDispatcher(newDispatcher);
+
         emit RedemptionDispatcherUpdated(address(redemptionDispatcher), newDispatcher);
         redemptionDispatcher = IRedemptionDispatcher(newDispatcher);
     }
