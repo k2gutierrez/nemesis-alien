@@ -79,12 +79,14 @@ contract Wire is Deployment {
             return;
         }
 
-        bytes memory exec = mgr.getConfig(ref, lib, eid, 1);
-        bytes memory uln = mgr.getConfig(ref, lib, eid, 2);
+        // Type 1 (executor) only exists on the send library. Asking the endpoint to store it on the
+        // receive one rejects it with LZ_ULN_InvalidConfigType(1).
+        uint256 count = sending ? 2 : 1;
+        SetConfigParam[] memory params = new SetConfigParam[](count);
+        uint256 k;
+        if (sending) params[k++] = SetConfigParam(eid, 1, mgr.getConfig(ref, lib, eid, 1));
+        params[k] = SetConfigParam(eid, 2, mgr.getConfig(ref, lib, eid, 2));
 
-        SetConfigParam[] memory params = new SetConfigParam[](2);
-        params[0] = SetConfigParam(eid, 1, exec);
-        params[1] = SetConfigParam(eid, 2, uln);
         mgr.setConfig(oapp, lib, params);
         console2.log(sending ? "  send config copied" : "  receive config copied", lib);
     }
