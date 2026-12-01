@@ -24,7 +24,7 @@ BROADCAST = forge script $(1) --account $(ACCOUNT) --sender $(SENDER) --broadcas
 
 .DEFAULT_GOAL := help
 .PHONY: help build test test-ts table inspect verify status quote env wire \
-        crosschain recover params deploy-mocks deploy-apechain deploy-apechain-native deploy-collection
+        crosschain recover params deploy-mocks deploy-apechain deploy-apechain-native fund-adapter deploy-collection
 
 help: ## list every target
 	@grep -hE '^[a-z-]+:.*##' $(MAKEFILE_LIST) \
@@ -96,7 +96,14 @@ deploy-apechain: ## deploy the vault and the control (needs VRNG; ore comes from
 
 # ApeChain's own randomness provider (NativeVRNG, UUPS proxy).
 NATIVE_VRNG ?= 0xB9B0d73104BE5e286142258204AA497435a97415
-ADAPTER_FUND ?= 2ether
+# 0 keeps the deploy cheap; top the adapter up separately once the roll price is confirmed.
+ADAPTER_FUND ?= 0
+
+fund-adapter: ## put APE in the vRNG adapter (AMOUNT=2ether, 0.1 APE per roll)
+	@test -n "$(AMOUNT)" || { echo "need AMOUNT, e.g. AMOUNT=2ether"; exit 1; }
+	@VRNG=$(shell python3 -c "import json;print(json.load(open('$(DEPLOY_FILE)'))['apechain']['vrng'])") \
+	  SENDER=$(SENDER) forge script script/FundAdapter.s.sol \
+	  --account $(ACCOUNT) --sender $(SENDER) --rpc-url $(APE_RPC) --broadcast --slow
 
 deploy-apechain-native: ## vault + control behind the real ApeChain vRNG adapter
 	@NATIVE_VRNG=$(NATIVE_VRNG) ADAPTER_FUND=$(ADAPTER_FUND) \
