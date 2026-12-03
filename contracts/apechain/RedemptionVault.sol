@@ -44,6 +44,7 @@ contract RedemptionVault is Ownable2Step {
     }
 
     function setMissionControl(address newController) external onlyOwner {
+        if (newController == address(0)) revert ZeroAddress();
         emit MissionControlUpdated(missionControl, newController);
         missionControl = newController;
     }
@@ -52,8 +53,8 @@ contract RedemptionVault is Ownable2Step {
     function fund(uint256 amount) external {
         uint256 userBalance = GEM.balanceOf(msg.sender);
         if (userBalance < amount) revert InsufficientGem(userBalance);
-        GEM.safeTransferFrom(msg.sender, address(this), amount);
         emit Funded(msg.sender, amount);
+        GEM.safeTransferFrom(msg.sender, address(this), amount);
     }
 
     /// @notice Pay a burned Alien's redemption. Called only by the ApeChain MissionControl.
@@ -62,8 +63,8 @@ contract RedemptionVault is Ownable2Step {
         if (reserve() < amount) revert InsufficientReserve(reserve(), amount);
 
         totalReleased += amount;
-        GEM.safeTransfer(to, amount);
         emit Released(to, amount);
+        GEM.safeTransfer(to, amount);
     }
 
     /// @notice GEM currently available to pay redemptions.

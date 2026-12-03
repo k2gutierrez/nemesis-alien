@@ -182,7 +182,7 @@ contract MissionControl is OApp, Ownable2Step, IVRNGConsumer, ReentrancyGuard {
         uint8 categoryId,
         uint8 slot,
         MissionTypes.ParamTiming timing
-    ) external payable whenNotPaused nonReentrant returns (bytes32 guid) {
+    ) external payable nonReentrant whenNotPaused returns (bytes32 guid) {
         uint256 price = _priceOrRevert(activationId);
         if (categoryId >= MissionTypes.CAT_COUNT) revert BadCategory(categoryId);
         if (MissionTypes.needsEntropy(activationId)) revert EntropyRequired(activationId);
@@ -224,7 +224,7 @@ contract MissionControl is OApp, Ownable2Step, IVRNGConsumer, ReentrancyGuard {
         uint8 categoryId,
         uint8 slot,
         MissionTypes.ParamTiming timing
-    ) external whenNotPaused nonReentrant returns (uint256 requestId) {
+    ) external nonReentrant whenNotPaused returns (uint256 requestId) {
         uint256 price = _priceOrRevert(activationId);
         if (categoryId >= MissionTypes.CAT_COUNT) revert BadCategory(categoryId);
         if (!MissionTypes.needsEntropy(activationId)) revert EntropyNotNeeded(activationId);
@@ -272,7 +272,7 @@ contract MissionControl is OApp, Ownable2Step, IVRNGConsumer, ReentrancyGuard {
      * @dev Permissionless: the burner may do it, but so may a relayer. The LayerZero fee is paid
      *      here, which is why it was not taken at request time.
      */
-    function dispatch(uint256 requestId) external payable whenNotPaused nonReentrant returns (bytes32 guid) {
+    function dispatch(uint256 requestId) external payable nonReentrant whenNotPaused returns (bytes32 guid) {
         Pending storage p = pendingByRequest[requestId];
         if (p.status != Status.Ready) revert NotReady(requestId, p.status);
 
@@ -307,7 +307,7 @@ contract MissionControl is OApp, Ownable2Step, IVRNGConsumer, ReentrancyGuard {
         address,
         bytes calldata
     ) internal override {
-        if (_origin.srcEid != ROBINHOOD_EID) revert SchemaMismatch(0); // wrong lane: refuse loudly
+        if (_origin.srcEid != ROBINHOOD_EID) revert SchemaMismatch(0); // wrong lane: refuse
 
         MissionTypes.RedemptionOrder memory o = MissionTypes.decodeRedemption(_message);
         if (o.schemaVersion != MissionTypes.SCHEMA_VERSION) revert SchemaMismatch(o.schemaVersion);

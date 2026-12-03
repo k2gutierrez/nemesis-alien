@@ -24,7 +24,7 @@ BROADCAST = forge script $(1) --account $(ACCOUNT) --sender $(SENDER) --broadcas
 
 .DEFAULT_GOAL := help
 .PHONY: help build test test-ts table inspect verify status quote env wire \
-        crosschain recover params deploy-mocks deploy-apechain deploy-apechain-native record fund-adapter deploy-collection
+        crosschain recover params deploy-mocks deploy-apechain deploy-apechain-native record vault-fund fund-adapter deploy-collection
 
 help: ## list every target
 	@grep -hE '^[a-z-]+:.*##' $(MAKEFILE_LIST) \
@@ -104,6 +104,13 @@ record: ## write the deployment file from what the last broadcast deployed
 	  APE_RPC=$(APE_RPC) RH_RPC=$(RH_RPC) APE_EID=$(APE_EID) RH_EID=$(RH_EID) \
 	  NATIVE_VRNG=$(NATIVE_VRNG) SENDER=$(SENDER) \
 	  forge script script/Record.s.sol --rpc-url $(APE_RPC)
+
+VAULT_ORE ?= 1000ether
+
+vault-fund: ## put ORE in the redemption vault (VAULT_ORE=1000ether)
+	@VAULT_ORE=$(VAULT_ORE) SENDER=$(SENDER) \
+	  forge script script/FundVault.s.sol \
+	  --account $(ACCOUNT) --sender $(SENDER) --rpc-url $(APE_RPC) --broadcast --slow
 
 fund-adapter: ## put APE in the vRNG adapter (AMOUNT=2ether, 0.1 APE per roll)
 	@test -n "$(AMOUNT)" || { echo "need AMOUNT, e.g. AMOUNT=2ether"; exit 1; }

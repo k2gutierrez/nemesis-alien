@@ -54,6 +54,7 @@ contract ApeChainVRNGAdapter is IVRNG, INativeVRNGConsumer, Ownable {
     error NotProvider();
     error ConsumerAlreadySet();
     error ZeroAddress();
+    error InsufficientAmountInContract();
 
     constructor(address vrng_, address initialOwner) Ownable(initialOwner) {
         if (vrng_ == address(0)) revert ZeroAddress();
@@ -98,8 +99,8 @@ contract ApeChainVRNGAdapter is IVRNG, INativeVRNGConsumer, Ownable {
         uint256 localId = localIdOf[providerId];
         if (localId == 0) return; // unknown id: ignore rather than strand the request
 
-        emit RollFulfilled(localId, providerId, uint256(randomValue));
         IVRNGConsumer(consumer).randomNumberCallback(localId, uint256(randomValue));
+        emit RollFulfilled(localId, providerId, uint256(randomValue));
     }
 
     function fund() external payable {
@@ -108,6 +109,7 @@ contract ApeChainVRNGAdapter is IVRNG, INativeVRNGConsumer, Ownable {
 
     /// @notice Recover APE that was not spent on rolls.
     function withdraw(uint256 amount, address to) external onlyOwner {
+        if (amount > address(this).balance) revert InsufficientAmountInContract();
         (bool ok,) = to.call{value: amount}("");
         require(ok, "withdraw failed");
     }
