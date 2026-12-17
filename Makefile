@@ -100,9 +100,9 @@ NATIVE_VRNG ?= 0xB9B0d73104BE5e286142258204AA497435a97415
 ADAPTER_FUND ?= 0
 
 client-art: ## write the client's composed sprites over the collection (LOCK=true to seal)
-	@DEPLOYMENT_FILE=$(DEPLOY_FILE) LOCK=$(or $(LOCK),false) SENDER=$(SENDER) \
+	@DEPLOYMENT_FILE=$(DEPLOY_FILE) LOCK=$(or $(LOCK),false) \
 	  forge script script/SetClientArt.s.sol \
-	  --account $(ACCOUNT) --sender $(SENDER) --rpc-url $(RH_RPC) --broadcast --slow
+	  --account $(ACCOUNT) --rpc-url $(RH_RPC) --broadcast --slow
 
 record: ## write the deployment file from what the last broadcast deployed
 	@RECORD_SCRIPT=$(or $(SCRIPT),DeployApechain.s.sol) LAYERZERO_ENDPOINT=$(APE_ENDPOINT) \
