@@ -24,7 +24,7 @@ BROADCAST = forge script $(1) --account $(ACCOUNT) --sender $(SENDER) --broadcas
 
 .DEFAULT_GOAL := help
 .PHONY: help build test test-ts table inspect verify status quote env wire \
-        crosschain recover params deploy-mocks deploy-apechain deploy-apechain-native record vault-fund fund-adapter deploy-collection
+        crosschain recover params deploy-mocks deploy-apechain deploy-apechain-native client-art record vault-fund fund-adapter deploy-collection
 
 help: ## list every target
 	@grep -hE '^[a-z-]+:.*##' $(MAKEFILE_LIST) \
@@ -98,6 +98,11 @@ deploy-apechain: ## deploy the vault and the control (needs VRNG; ore comes from
 NATIVE_VRNG ?= 0xB9B0d73104BE5e286142258204AA497435a97415
 # 0 keeps the deploy cheap; top the adapter up separately once the roll price is confirmed.
 ADAPTER_FUND ?= 0
+
+client-art: ## write the client's composed sprites over the collection (LOCK=true to seal)
+	@DEPLOYMENT_FILE=$(DEPLOY_FILE) LOCK=$(or $(LOCK),false) SENDER=$(SENDER) \
+	  forge script script/SetClientArt.s.sol \
+	  --account $(ACCOUNT) --sender $(SENDER) --rpc-url $(RH_RPC) --broadcast --slow
 
 record: ## write the deployment file from what the last broadcast deployed
 	@RECORD_SCRIPT=$(or $(SCRIPT),DeployApechain.s.sol) LAYERZERO_ENDPOINT=$(APE_ENDPOINT) \
