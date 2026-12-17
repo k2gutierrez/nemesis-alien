@@ -14,8 +14,10 @@ SRC = ROOT / "script/data/client-layers.json"
 OUT = ROOT / "script/data/client-art.json"
 PREVIEW = ROOT / "script/data/client-art-preview.png"
 
-# back to front. main is the frame, ride sits behind the body, head goes on top.
-Z_ORDER = ["main", "ride", "cape", "body", "clothes", "neck", "mouth", "eyes", "head"]
+# Back to front, exactly as the client's randomizer stacks them. `main` sits ABOVE the body: it is
+# what frames the character, and drawing it at the back hides it behind the body.
+# Their full list also has background, hat and accessory; only these nine exist in the studio.
+Z_ORDER = ["background", "ride", "cape", "body", "main", "clothes", "neck", "mouth", "eyes", "head"]
 
 # what the empty canvas becomes; the contract has no alpha, so transparency is flattened
 BACKGROUND = (0x0B, 0x0E, 0x14)
