@@ -11,6 +11,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "script/data/client-layers.json"
+TRAITS = ROOT.parent / "frontend/src/lib/traits.json"
 OUT = ROOT / "script/data/client-art.json"
 PREVIEW = ROOT / "script/data/client-art-preview.png"
 
@@ -21,6 +22,9 @@ Z_ORDER = ["background", "ride", "cape", "body", "main", "clothes", "neck", "mou
 
 # what the empty canvas becomes; the contract has no alpha, so transparency is flattened
 BACKGROUND = (0x0B, 0x0E, 0x14)
+
+# which sealed slot each layer belongs to, so the art follows the trait table
+LAYER_SLOT = {"body": 0, "clothes": 2, "eyes": 3, "head": 4, "mouth": 5, "neck": 6, "cape": 7, "ride": 8, "main": 9}
 
 
 def parse_color(value: str):
@@ -58,20 +62,36 @@ def load_layers():
     return layers
 
 
-def pick(layers, token, layer_name):
-    """Deterministic per token, so a rebuild gives the same art."""
+def sealed_values():
+    """The trait table decides which value each token has, so the art must follow it."""
+    if not TRAITS.exists():
+        return {}
+    table = json.loads(TRAITS.read_text())
+    out = {}
+    for tok, entries in table.get("tokens", {}).items():
+        out[int(tok)] = {e["slot"]: e["value"].lower() for e in entries}
+    return out
+
+
+def pick(layers, token, layer_name, sealed=None):
+    """Prefer the value sealed for this token; fall back to a hash for tokens without a row."""
     pool = sorted((l for l in layers if l["layer"] == layer_name), key=lambda l: (l["value"], l["id"]))
     if not pool:
         return None
+    if sealed and token in sealed and LAYER_SLOT.get(layer_name) in sealed[token]:
+        want = sealed[token][LAYER_SLOT[layer_name]]
+        match = [l for l in pool if l["value"].lower() == want]
+        if match:
+            return match[0]
     h = hashlib.sha256(f"{token}:{layer_name}".encode()).digest()
     return pool[int.from_bytes(h[:4], "big") % len(pool)]
 
 
-def compose(layers, token):
+def compose(layers, token, sealed=None):
     canvas = [[BACKGROUND for _ in range(24)] for _ in range(24)]
     used = {}
     for layer_name in Z_ORDER:
-        sprite = pick(layers, token, layer_name)
+        sprite = pick(layers, token, layer_name, sealed)
         if not sprite:
             continue
         used[layer_name] = sprite["value"]
@@ -99,9 +119,10 @@ def main():
     args = ap.parse_args()
 
     layers = load_layers()
+    sealed = sealed_values()
     tokens = []
     for t in range(1, args.tokens + 1):
-        canvas, used = compose(layers, t)
+        canvas, used = compose(layers, t, sealed)
         tokens.append({"id": t, "pixels": to_hex(canvas), "layers": used})
 
     OUT.write_text(json.dumps({"background": "#0b0e14", "zOrder": Z_ORDER, "tokens": tokens}, indent=1) + "\n")
@@ -113,7 +134,7 @@ def main():
         rows = (args.tokens + cols - 1) // cols
         sheet = Image.new("RGB", (cols * 24, rows * 24))
         for i, t in enumerate(range(1, args.tokens + 1)):
-            canvas, _ = compose(layers, t)
+            canvas, _ = compose(layers, t, sealed)
             img = Image.new("RGB", (24, 24))
             img.putdata([c for row in canvas for c in row])
             sheet.paste(img, ((i % cols) * 24, (i // cols) * 24))

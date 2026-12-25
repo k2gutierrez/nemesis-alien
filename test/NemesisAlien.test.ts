@@ -5,7 +5,7 @@ import { buildTraitTable, buildTree, SLOT, TraitLeaf } from "../scripts/lib/trai
 import { installTokenbound, TBA } from "./helpers/tokenbound";
 
 const GEM = (n: number | bigint) => ethers.parseEther(n.toString());
-const CAT = { NONE: 0, BIOLOGY: 1, WEAPONRY: 2, ORIGIN: 3, WEAKNESS: 4 };
+const CAT = { NONE: 0, BODY: 1, GEAR: 2, RIDE: 3, FRAME: 4 };
 const SUPPLY = 20;
 
 /** 24x24 RGB, background #0B0E14, with a recognisable non-background blob. */
@@ -146,18 +146,18 @@ describe("NemesisAlien", () => {
       await nft.batchMint(alice.address, 1);
       const n = nft.connect(receiver);
 
-      await n.creditBurn(1, CAT.BIOLOGY, GEM(50_000));
+      await n.creditBurn(1, CAT.BODY, GEM(50_000));
       expect(await nft.energy(1)).to.equal(50);
       expect(await nft.stage(1)).to.equal(0);
 
-      await expect(n.creditBurn(1, CAT.BIOLOGY, GEM(50_000))).to.emit(nft, "AlienAwakened");
+      await expect(n.creditBurn(1, CAT.BODY, GEM(50_000))).to.emit(nft, "AlienAwakened");
       expect(await nft.energy(1)).to.equal(100);
       expect(await nft.stage(1)).to.equal(1);
 
       // Crossing the same line again must stay silent.
-      await expect(n.creditBurn(1, CAT.BIOLOGY, GEM(1_000))).to.not.emit(nft, "AlienAwakened");
+      await expect(n.creditBurn(1, CAT.BODY, GEM(1_000))).to.not.emit(nft, "AlienAwakened");
 
-      await expect(n.creditBurn(1, CAT.BIOLOGY, GEM(899_000))).to.emit(nft, "AlienEvolved");
+      await expect(n.creditBurn(1, CAT.BODY, GEM(899_000))).to.emit(nft, "AlienEvolved");
       expect(await nft.stage(1)).to.equal(2);
     });
 
@@ -166,27 +166,27 @@ describe("NemesisAlien", () => {
       await nft.batchMint(alice.address, 1);
       const n = nft.connect(receiver);
 
-      await n.creditBurn(1, CAT.BIOLOGY, GEM(99_999));
-      expect(await nft.categoryUnlocked(1, CAT.BIOLOGY)).to.equal(false);
+      await n.creditBurn(1, CAT.BODY, GEM(99_999));
+      expect(await nft.categoryUnlocked(1, CAT.BODY)).to.equal(false);
 
-      await expect(n.creditBurn(1, CAT.BIOLOGY, GEM(1)))
-        .to.emit(nft, "CategoryUnlocked").withArgs(1, CAT.BIOLOGY);
+      await expect(n.creditBurn(1, CAT.BODY, GEM(1)))
+        .to.emit(nft, "CategoryUnlocked").withArgs(1, CAT.BODY);
 
-      expect(await nft.categoryUnlocked(1, CAT.BIOLOGY)).to.equal(true);
-      expect(await nft.categoryUnlocked(1, CAT.ORIGIN)).to.equal(false);
+      expect(await nft.categoryUnlocked(1, CAT.BODY)).to.equal(true);
+      expect(await nft.categoryUnlocked(1, CAT.RIDE)).to.equal(false);
     });
 
     it("emits MetadataUpdate so explorers re-read a mutated token", async () => {
       const { nft, receiver, alice } = await deploy();
       await nft.batchMint(alice.address, 1);
-      await expect(nft.connect(receiver).creditBurn(1, CAT.BIOLOGY, GEM(1_000)))
+      await expect(nft.connect(receiver).creditBurn(1, CAT.BODY, GEM(1_000)))
         .to.emit(nft, "MetadataUpdate").withArgs(1);
     });
 
     it("refuses reactor credit from anyone but the mission receiver", async () => {
       const { nft, alice } = await deploy();
       await nft.batchMint(alice.address, 1);
-      await expect(nft.connect(alice).creditBurn(1, CAT.BIOLOGY, GEM(1_000)))
+      await expect(nft.connect(alice).creditBurn(1, CAT.BODY, GEM(1_000)))
         .to.be.revertedWithCustomError(nft, "OnlyMissionReceiver");
     });
   });
@@ -196,33 +196,33 @@ describe("NemesisAlien", () => {
       const ctx = await deploy();
       await ctx.nft.batchMint(ctx.alice.address, 1);
       await ctx.data.storePixelData(1, makePixels(1));
-      await ctx.nft.connect(ctx.receiver).creditBurn(1, CAT.BIOLOGY, GEM(100_000));
+      await ctx.nft.connect(ctx.receiver).creditBurn(1, CAT.BODY, GEM(100_000));
       return ctx;
     }
 
     it("reveals a trait that proves against the committed root", async () => {
       const { nft, data, receiver, find, proofFor } = await unlocked();
-      const leaf = find(1, SLOT.Species);
+      const leaf = find(1, SLOT.Body);
 
-      await nft.connect(receiver).revealTrait(1, SLOT.Species, leaf.value, leaf.salt, proofFor(leaf));
+      await nft.connect(receiver).revealTrait(1, SLOT.Body, leaf.value, leaf.salt, proofFor(leaf));
 
-      expect(await data.slotState(1, SLOT.Species)).to.equal(1); // Revealed
-      expect(await data.slotValue(1, SLOT.Species)).to.equal(leaf.value);
+      expect(await data.slotState(1, SLOT.Body)).to.equal(1); // Revealed
+      expect(await data.slotValue(1, SLOT.Body)).to.equal(leaf.value);
     });
 
     it("rejects a value that was not in the sealed table", async () => {
       const { nft, receiver, find, proofFor } = await unlocked();
-      const leaf = find(1, SLOT.Species);
+      const leaf = find(1, SLOT.Body);
       await expect(
-        nft.connect(receiver).revealTrait(1, SLOT.Species, "Fabricated", leaf.salt, proofFor(leaf))
+        nft.connect(receiver).revealTrait(1, SLOT.Body, "Fabricated", leaf.salt, proofFor(leaf))
       ).to.be.revertedWithCustomError(nft, "InvalidProof");
     });
 
     it("rejects a valid trait proven against the wrong Alien", async () => {
       const { nft, receiver, find, proofFor } = await unlocked();
-      const other = find(2, SLOT.Species);
+      const other = find(2, SLOT.Body);
       await expect(
-        nft.connect(receiver).revealTrait(1, SLOT.Species, other.value, other.salt, proofFor(other))
+        nft.connect(receiver).revealTrait(1, SLOT.Body, other.value, other.salt, proofFor(other))
       ).to.be.revertedWithCustomError(nft, "InvalidProof");
     });
 
@@ -230,9 +230,9 @@ describe("NemesisAlien", () => {
       const { nft, receiver, find, proofFor, data, alice } = await deploy();
       await nft.batchMint(alice.address, 1);
       await data.storePixelData(1, makePixels(1));
-      const leaf = find(1, SLOT.Species); // BIOLOGY, not yet funded
+      const leaf = find(1, SLOT.Body); // BIOLOGY, not yet funded
       await expect(
-        nft.connect(receiver).revealTrait(1, SLOT.Species, leaf.value, leaf.salt, proofFor(leaf))
+        nft.connect(receiver).revealTrait(1, SLOT.Body, leaf.value, leaf.salt, proofFor(leaf))
       ).to.be.revertedWithCustomError(nft, "CategoryLocked");
     });
 
@@ -241,16 +241,16 @@ describe("NemesisAlien", () => {
       await nft.batchMint(alice.address, 1);
       await data.storePixelData(1, makePixels(1));
 
-      const leaf = find(1, SLOT.Weakness); // WEAKNESS category never funded
+      const leaf = find(1, SLOT.Main); // WEAKNESS category never funded
       const until = (await time.latest()) + 7 * 24 * 3600;
-      await nft.connect(receiver).exposeTrait(1, SLOT.Weakness, leaf.value, leaf.salt, proofFor(leaf), until);
+      await nft.connect(receiver).exposeTrait(1, SLOT.Main, leaf.value, leaf.salt, proofFor(leaf), until);
 
-      expect(await data.slotState(1, SLOT.Weakness)).to.equal(2); // Exposed
-      expect(await data.slotValue(1, SLOT.Weakness)).to.equal(leaf.value);
+      expect(await data.slotState(1, SLOT.Main)).to.equal(2); // Exposed
+      expect(await data.slotValue(1, SLOT.Main)).to.equal(leaf.value);
 
       await time.increaseTo(until + 1);
-      expect(await data.slotState(1, SLOT.Weakness)).to.equal(0); // back to Sealed
-      expect(await data.slotValue(1, SLOT.Weakness)).to.equal("");
+      expect(await data.slotState(1, SLOT.Main)).to.equal(0); // back to Sealed
+      expect(await data.slotValue(1, SLOT.Main)).to.equal("");
     });
 
     it("never writes the derived Energy slot, at either layer", async () => {
@@ -273,16 +273,16 @@ describe("NemesisAlien", () => {
 
     it("Mutation rerolls a revealed trait but refuses an unseen one", async () => {
       const { nft, data, receiver, find, proofFor } = await unlocked();
-      const species = find(1, SLOT.Species);
-      const intel = find(1, SLOT.Intelligence);
+      const species = find(1, SLOT.Body);
+      const intel = find(1, SLOT.Head);
 
       await expect(
-        nft.connect(receiver).rerollTrait(1, SLOT.Intelligence, intel.value, intel.salt, proofFor(intel))
+        nft.connect(receiver).rerollTrait(1, SLOT.Head, intel.value, intel.salt, proofFor(intel))
       ).to.be.revertedWithCustomError(data, "SlotNotRevealed");
 
-      await nft.connect(receiver).revealTrait(1, SLOT.Species, species.value, species.salt, proofFor(species));
-      await nft.connect(receiver).rerollTrait(1, SLOT.Species, species.value, species.salt, proofFor(species));
-      expect(await data.slotValue(1, SLOT.Species)).to.equal(species.value);
+      await nft.connect(receiver).revealTrait(1, SLOT.Body, species.value, species.salt, proofFor(species));
+      await nft.connect(receiver).rerollTrait(1, SLOT.Body, species.value, species.salt, proofFor(species));
+      expect(await data.slotValue(1, SLOT.Body)).to.equal(species.value);
     });
   });
 
@@ -291,7 +291,7 @@ describe("NemesisAlien", () => {
       const { nft, data, receiver, alice, find, proofFor } = await deploy();
       await nft.batchMint(alice.address, 1);
       await data.storePixelData(1, makePixels(1));
-      await nft.connect(receiver).creditBurn(1, CAT.BIOLOGY, GEM(100_000));
+      await nft.connect(receiver).creditBurn(1, CAT.BODY, GEM(100_000));
 
       const before = JSON.parse(
         Buffer.from((await nft.tokenURI(1)).split(",")[1], "base64").toString()
@@ -308,8 +308,8 @@ describe("NemesisAlien", () => {
       // 8x8 painted blob + background + the Awakened aura.
       expect((svg.match(/<rect/g) || []).length).to.equal(64 + 1 + 1);
 
-      const leaf = find(1, SLOT.Species);
-      await nft.connect(receiver).revealTrait(1, SLOT.Species, leaf.value, leaf.salt, proofFor(leaf));
+      const leaf = find(1, SLOT.Body);
+      await nft.connect(receiver).revealTrait(1, SLOT.Body, leaf.value, leaf.salt, proofFor(leaf));
 
       const after = JSON.parse(
         Buffer.from((await nft.tokenURI(1)).split(",")[1], "base64").toString()

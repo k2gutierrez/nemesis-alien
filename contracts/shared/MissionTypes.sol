@@ -24,16 +24,17 @@ library MissionTypes {
     // Trait slots
     // ---------------------------------------------------------------------
 
-    uint8 internal constant SLOT_SPECIES = 0; // 🧬
-    uint8 internal constant SLOT_ENERGY = 1; // ⚡ derived from the reactor, never sealed
-    uint8 internal constant SLOT_ARMOR = 2; // 🛡
-    uint8 internal constant SLOT_VISION = 3; // 👁
-    uint8 internal constant SLOT_INTELLIGENCE = 4; // 🧠
-    uint8 internal constant SLOT_AGGRESSION = 5; // ☠
-    uint8 internal constant SLOT_MUTATION = 6; // 🌀
-    uint8 internal constant SLOT_DIMENSION = 7; // 🌌
-    uint8 internal constant SLOT_ELEMENT = 8; // 🔥
-    uint8 internal constant SLOT_WEAKNESS = 9; // 🩸
+    // The nine layers of the Alien Nemesis collection. Names match the studio's gallery.
+    uint8 internal constant SLOT_BODY = 0;
+    uint8 internal constant SLOT_ENERGY = 1; // derived from the reactor, never sealed
+    uint8 internal constant SLOT_CLOTHES = 2;
+    uint8 internal constant SLOT_EYES = 3;
+    uint8 internal constant SLOT_HEAD = 4;
+    uint8 internal constant SLOT_MOUTH = 5;
+    uint8 internal constant SLOT_NECK = 6;
+    uint8 internal constant SLOT_CAPE = 7;
+    uint8 internal constant SLOT_RIDE = 8;
+    uint8 internal constant SLOT_MAIN = 9;
     uint8 internal constant SLOT_COUNT = 10;
 
     // ---------------------------------------------------------------------
@@ -41,10 +42,10 @@ library MissionTypes {
     // ---------------------------------------------------------------------
 
     uint8 internal constant CAT_NONE = 0;
-    uint8 internal constant CAT_BIOLOGY = 1;
-    uint8 internal constant CAT_WEAPONRY = 2;
-    uint8 internal constant CAT_ORIGIN = 3;
-    uint8 internal constant CAT_WEAKNESS = 4;
+    uint8 internal constant CAT_BODY = 1;
+    uint8 internal constant CAT_GEAR = 2;
+    uint8 internal constant CAT_RIDE = 3;
+    uint8 internal constant CAT_FRAME = 4;
     uint8 internal constant CAT_COUNT = 5;
 
     /// @notice GEM that must accumulate in one category on one Alien before its slots open.
@@ -167,23 +168,23 @@ library MissionTypes {
     /// @notice Which slots a scan category gates.
     /// @dev SLOT_ENERGY is deliberately absent — it is derived from the reactor, never revealed.
     function slotsForCategory(uint8 categoryId) internal pure returns (uint8[] memory slots) {
-        if (categoryId == CAT_BIOLOGY) {
+        if (categoryId == CAT_BODY) {
+            slots = new uint8[](4);
+            slots[0] = SLOT_BODY;
+            slots[1] = SLOT_EYES;
+            slots[2] = SLOT_MOUTH;
+            slots[3] = SLOT_HEAD;
+        } else if (categoryId == CAT_GEAR) {
             slots = new uint8[](3);
-            slots[0] = SLOT_SPECIES;
-            slots[1] = SLOT_MUTATION;
-            slots[2] = SLOT_INTELLIGENCE;
-        } else if (categoryId == CAT_WEAPONRY) {
-            slots = new uint8[](2);
-            slots[0] = SLOT_ARMOR;
-            slots[1] = SLOT_AGGRESSION;
-        } else if (categoryId == CAT_ORIGIN) {
-            slots = new uint8[](3);
-            slots[0] = SLOT_DIMENSION;
-            slots[1] = SLOT_ELEMENT;
-            slots[2] = SLOT_VISION;
-        } else if (categoryId == CAT_WEAKNESS) {
+            slots[0] = SLOT_CLOTHES;
+            slots[1] = SLOT_NECK;
+            slots[2] = SLOT_CAPE;
+        } else if (categoryId == CAT_RIDE) {
             slots = new uint8[](1);
-            slots[0] = SLOT_WEAKNESS;
+            slots[0] = SLOT_RIDE;
+        } else if (categoryId == CAT_FRAME) {
+            slots = new uint8[](1);
+            slots[0] = SLOT_MAIN;
         } else {
             slots = new uint8[](0);
         }
@@ -191,33 +192,33 @@ library MissionTypes {
 
     /// @notice The category a slot belongs to, or CAT_NONE for derived slots.
     function categoryForSlot(uint8 slot) internal pure returns (uint8) {
-        if (slot == SLOT_SPECIES || slot == SLOT_MUTATION || slot == SLOT_INTELLIGENCE) return CAT_BIOLOGY;
-        if (slot == SLOT_ARMOR || slot == SLOT_AGGRESSION) return CAT_WEAPONRY;
-        if (slot == SLOT_DIMENSION || slot == SLOT_ELEMENT || slot == SLOT_VISION) return CAT_ORIGIN;
-        if (slot == SLOT_WEAKNESS) return CAT_WEAKNESS;
+        if (slot == SLOT_BODY || slot == SLOT_EYES || slot == SLOT_MOUTH || slot == SLOT_HEAD) return CAT_BODY;
+        if (slot == SLOT_CLOTHES || slot == SLOT_NECK || slot == SLOT_CAPE) return CAT_GEAR;
+        if (slot == SLOT_RIDE) return CAT_RIDE;
+        if (slot == SLOT_MAIN) return CAT_FRAME;
         return CAT_NONE; // SLOT_ENERGY
     }
 
     /// @notice Human-readable trait_type for the metadata JSON.
     function slotName(uint8 slot) internal pure returns (string memory) {
-        if (slot == SLOT_SPECIES) return "Species";
+        if (slot == SLOT_BODY) return "Body";
         if (slot == SLOT_ENERGY) return "Energy";
-        if (slot == SLOT_ARMOR) return "Armor";
-        if (slot == SLOT_VISION) return "Vision";
-        if (slot == SLOT_INTELLIGENCE) return "Intelligence";
-        if (slot == SLOT_AGGRESSION) return "Aggression";
-        if (slot == SLOT_MUTATION) return "Mutation";
-        if (slot == SLOT_DIMENSION) return "Dimension";
-        if (slot == SLOT_ELEMENT) return "Element";
-        if (slot == SLOT_WEAKNESS) return "Weakness";
+        if (slot == SLOT_CLOTHES) return "Clothes";
+        if (slot == SLOT_EYES) return "Eyes";
+        if (slot == SLOT_HEAD) return "Head";
+        if (slot == SLOT_MOUTH) return "Mouth";
+        if (slot == SLOT_NECK) return "Neck";
+        if (slot == SLOT_CAPE) return "Cape";
+        if (slot == SLOT_RIDE) return "Ride";
+        if (slot == SLOT_MAIN) return "Main";
         return "Unknown";
     }
 
     function categoryName(uint8 categoryId) internal pure returns (string memory) {
-        if (categoryId == CAT_BIOLOGY) return "BIOLOGY";
-        if (categoryId == CAT_WEAPONRY) return "WEAPONRY";
-        if (categoryId == CAT_ORIGIN) return "ORIGIN";
-        if (categoryId == CAT_WEAKNESS) return "WEAKNESS";
+        if (categoryId == CAT_BODY) return "BODY";
+        if (categoryId == CAT_GEAR) return "GEAR";
+        if (categoryId == CAT_RIDE) return "RIDE";
+        if (categoryId == CAT_FRAME) return "FRAME";
         return "NONE";
     }
 }

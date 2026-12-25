@@ -56,7 +56,7 @@ contract CrossChainTest is Test {
         vault = new RedemptionVault(address(gem), owner);
 
         data = new AlienData(owner);
-        renderer = new AlienRenderer(address(data), "Nemesis");
+        renderer = new AlienRenderer(address(data), "Alien Nemesis");
 
         // ERC-6551 is not exercised here, so the registry addresses only need to be non-zero.
         alien = new NemesisAlien(
@@ -138,7 +138,7 @@ contract CrossChainTest is Test {
 
     function test_EntropyPathIsThreeSteps() public {
         vm.prank(alice);
-        uint256 requestId = control.requestActivation(ACT_IDENTIFY, 1, 1, MissionTypes.CAT_BIOLOGY, 0, MissionTypes.ParamTiming.PreAsk);
+        uint256 requestId = control.requestActivation(ACT_IDENTIFY, 1, 1, MissionTypes.CAT_BODY, 0, MissionTypes.ParamTiming.PreAsk);
 
         // Nothing crossed yet: the callback has not fired.
         assertEq(alien.energy(1), 0);
@@ -148,13 +148,13 @@ contract CrossChainTest is Test {
         control.dispatch(requestId);
 
         assertEq(alien.energy(1), 100);
-        assertTrue(alien.categoryUnlocked(1, MissionTypes.CAT_BIOLOGY));
+        assertTrue(alien.categoryUnlocked(1, MissionTypes.CAT_BODY));
         assertEq(router.sentCount(), 1);
     }
 
     function test_DispatchBeforeEntropyReverts() public {
         vm.prank(alice);
-        uint256 requestId = control.requestActivation(ACT_IDENTIFY, 1, 1, MissionTypes.CAT_BIOLOGY, 0, MissionTypes.ParamTiming.PreAsk);
+        uint256 requestId = control.requestActivation(ACT_IDENTIFY, 1, 1, MissionTypes.CAT_BODY, 0, MissionTypes.ParamTiming.PreAsk);
 
         vm.expectRevert(
             abi.encodeWithSelector(MissionControl.NotReady.selector, requestId, MissionControl.Status.AwaitingEntropy)
@@ -164,7 +164,7 @@ contract CrossChainTest is Test {
 
     function test_DispatchTwiceReverts() public {
         vm.prank(alice);
-        uint256 requestId = control.requestActivation(ACT_IDENTIFY, 1, 1, MissionTypes.CAT_BIOLOGY, 0, MissionTypes.ParamTiming.PreAsk);
+        uint256 requestId = control.requestActivation(ACT_IDENTIFY, 1, 1, MissionTypes.CAT_BODY, 0, MissionTypes.ParamTiming.PreAsk);
         vrng.fulfill(requestId, 7);
         control.dispatch(requestId);
 

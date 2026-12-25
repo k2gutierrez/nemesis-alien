@@ -26,8 +26,8 @@ contract MissionReceiverTest is BaseTest {
             1,
             alice,
             100_000 ether,
-            MissionTypes.CAT_BIOLOGY,
-            MissionTypes.SLOT_SPECIES,
+            MissionTypes.CAT_BODY,
+            MissionTypes.SLOT_BODY,
             MissionTypes.ParamTiming.PreAsk,
             0,
             1
@@ -36,12 +36,12 @@ contract MissionReceiverTest is BaseTest {
         bytes32 guid = _deliver(o);
 
         assertEq(alien.energy(1), 100);
-        assertTrue(alien.categoryUnlocked(1, MissionTypes.CAT_BIOLOGY));
+        assertTrue(alien.categoryUnlocked(1, MissionTypes.CAT_BODY));
 
         MissionReceiver.Activation memory a = _activation(guid);
         assertEq(uint8(a.status), uint8(MissionReceiver.Status.Pending));
         assertEq(a.activationId, MissionTypes.ACT_IDENTIFY);
-        assertEq(a.slot, MissionTypes.SLOT_SPECIES); // PreAsk fixed it at receipt
+        assertEq(a.slot, MissionTypes.SLOT_BODY); // PreAsk fixed it at receipt
         assertEq(a.burner, alice);
     }
 
@@ -116,8 +116,8 @@ contract MissionReceiverTest is BaseTest {
             1,
             alice,
             100_000 ether,
-            MissionTypes.CAT_BIOLOGY,
-            MissionTypes.SLOT_SPECIES,
+            MissionTypes.CAT_BODY,
+            MissionTypes.SLOT_BODY,
             MissionTypes.ParamTiming.PreAsk,
             0,
             1
@@ -126,9 +126,9 @@ contract MissionReceiverTest is BaseTest {
 
         // A bystander settles: allowed, because the GEM is already burned and the proof is public.
         vm.prank(bob);
-        receiver.settleIdentify(guid, MissionTypes.SLOT_SPECIES, V_SPECIES, SALT_SPECIES, proofFor(l0));
+        receiver.settleIdentify(guid, MissionTypes.SLOT_BODY, V_BODY, SALT_BODY, proofFor(l0));
 
-        assertEq(uint8(data.slotState(1, MissionTypes.SLOT_SPECIES)), uint8(IAlienData.SlotState.Revealed));
+        assertEq(uint8(data.slotState(1, MissionTypes.SLOT_BODY)), uint8(IAlienData.SlotState.Revealed));
         assertEq(uint8(_activation(guid).status), uint8(MissionReceiver.Status.Settled));
     }
 
@@ -138,7 +138,7 @@ contract MissionReceiverTest is BaseTest {
             1,
             alice,
             100_000 ether,
-            MissionTypes.CAT_BIOLOGY,
+            MissionTypes.CAT_BODY,
             MissionTypes.SLOT_ENERGY, // sentinel: defer the choice
             MissionTypes.ParamTiming.PostSolve,
             0,
@@ -149,12 +149,12 @@ contract MissionReceiverTest is BaseTest {
 
         vm.prank(bob);
         vm.expectRevert(MissionReceiver.OnlyBurnerMayChoose.selector);
-        receiver.settleIdentify(guid, MissionTypes.SLOT_SPECIES, V_SPECIES, SALT_SPECIES, proofFor(l0));
+        receiver.settleIdentify(guid, MissionTypes.SLOT_BODY, V_BODY, SALT_BODY, proofFor(l0));
 
         vm.prank(alice);
-        receiver.settleIdentify(guid, MissionTypes.SLOT_SPECIES, V_SPECIES, SALT_SPECIES, proofFor(l0));
+        receiver.settleIdentify(guid, MissionTypes.SLOT_BODY, V_BODY, SALT_BODY, proofFor(l0));
 
-        assertEq(uint8(data.slotState(1, MissionTypes.SLOT_SPECIES)), uint8(IAlienData.SlotState.Revealed));
+        assertEq(uint8(data.slotState(1, MissionTypes.SLOT_BODY)), uint8(IAlienData.SlotState.Revealed));
     }
 
     function test_PostSolveRejectsSlotOutsidePaidCategory() public {
@@ -163,7 +163,7 @@ contract MissionReceiverTest is BaseTest {
             1,
             alice,
             100_000 ether,
-            MissionTypes.CAT_BIOLOGY,
+            MissionTypes.CAT_BODY,
             MissionTypes.SLOT_ENERGY,
             MissionTypes.ParamTiming.PostSolve,
             0,
@@ -174,10 +174,10 @@ contract MissionReceiverTest is BaseTest {
         vm.prank(alice);
         vm.expectRevert(
             abi.encodeWithSelector(
-                MissionReceiver.SlotOutsideCategory.selector, MissionTypes.SLOT_ARMOR, MissionTypes.CAT_BIOLOGY
+                MissionReceiver.SlotOutsideCategory.selector, MissionTypes.SLOT_CLOTHES, MissionTypes.CAT_BODY
             )
         );
-        receiver.settleIdentify(guid, MissionTypes.SLOT_ARMOR, V_ARMOR, SALT_ARMOR, proofFor(l1));
+        receiver.settleIdentify(guid, MissionTypes.SLOT_CLOTHES, V_CLOTHES, SALT_CLOTHES, proofFor(l1));
     }
 
     function test_FixedSlotCannotBeRedirected() public {
@@ -186,16 +186,16 @@ contract MissionReceiverTest is BaseTest {
             1,
             alice,
             100_000 ether,
-            MissionTypes.CAT_BIOLOGY,
-            MissionTypes.SLOT_SPECIES,
+            MissionTypes.CAT_BODY,
+            MissionTypes.SLOT_BODY,
             MissionTypes.ParamTiming.PreAsk,
             0,
             1
         );
         bytes32 guid = _deliver(o);
 
-        vm.expectRevert(abi.encodeWithSelector(MissionReceiver.SlotIsFixed.selector, MissionTypes.SLOT_SPECIES));
-        receiver.settleIdentify(guid, MissionTypes.SLOT_MUTATION, V_MUTATION, SALT_MUTATION, proofFor(l3));
+        vm.expectRevert(abi.encodeWithSelector(MissionReceiver.SlotIsFixed.selector, MissionTypes.SLOT_BODY));
+        receiver.settleIdentify(guid, MissionTypes.SLOT_NECK, V_NECK, SALT_NECK, proofFor(l3));
     }
 
     function test_SettleTwiceReverts() public {
@@ -204,18 +204,18 @@ contract MissionReceiverTest is BaseTest {
             1,
             alice,
             100_000 ether,
-            MissionTypes.CAT_BIOLOGY,
-            MissionTypes.SLOT_SPECIES,
+            MissionTypes.CAT_BODY,
+            MissionTypes.SLOT_BODY,
             MissionTypes.ParamTiming.PreAsk,
             0,
             1
         );
         bytes32 guid = _deliver(o);
 
-        receiver.settleIdentify(guid, MissionTypes.SLOT_SPECIES, V_SPECIES, SALT_SPECIES, proofFor(l0));
+        receiver.settleIdentify(guid, MissionTypes.SLOT_BODY, V_BODY, SALT_BODY, proofFor(l0));
 
         vm.expectRevert(abi.encodeWithSelector(MissionReceiver.NotPending.selector, guid));
-        receiver.settleIdentify(guid, MissionTypes.SLOT_SPECIES, V_SPECIES, SALT_SPECIES, proofFor(l0));
+        receiver.settleIdentify(guid, MissionTypes.SLOT_BODY, V_BODY, SALT_BODY, proofFor(l0));
     }
 
     /// @dev A settlement that reverts must leave the activation resettable. With derived values
@@ -226,22 +226,22 @@ contract MissionReceiverTest is BaseTest {
             1,
             alice,
             1_000 ether, // not enough to unlock BIOLOGY
-            MissionTypes.CAT_BIOLOGY,
-            MissionTypes.SLOT_SPECIES,
+            MissionTypes.CAT_BODY,
+            MissionTypes.SLOT_BODY,
             MissionTypes.ParamTiming.PreAsk,
             0,
             1
         );
         bytes32 guid = _deliver(o);
 
-        vm.expectRevert(abi.encodeWithSelector(NemesisAlien.CategoryLocked.selector, MissionTypes.CAT_BIOLOGY));
-        receiver.settleIdentify(guid, MissionTypes.SLOT_SPECIES, V_SPECIES, SALT_SPECIES, proofFor(l0));
+        vm.expectRevert(abi.encodeWithSelector(NemesisAlien.CategoryLocked.selector, MissionTypes.CAT_BODY));
+        receiver.settleIdentify(guid, MissionTypes.SLOT_BODY, V_BODY, SALT_BODY, proofFor(l0));
 
         // The failed attempt rolled back to Pending.
         assertEq(uint8(_activation(guid).status), uint8(MissionReceiver.Status.Pending));
 
-        _credit(1, MissionTypes.CAT_BIOLOGY, 100_000 ether);
-        receiver.settleIdentify(guid, MissionTypes.SLOT_SPECIES, V_SPECIES, SALT_SPECIES, proofFor(l0));
+        _credit(1, MissionTypes.CAT_BODY, 100_000 ether);
+        receiver.settleIdentify(guid, MissionTypes.SLOT_BODY, V_BODY, SALT_BODY, proofFor(l0));
         assertEq(uint8(_activation(guid).status), uint8(MissionReceiver.Status.Settled));
     }
 
@@ -255,7 +255,7 @@ contract MissionReceiverTest is BaseTest {
             1,
             alice,
             750 ether,
-            MissionTypes.CAT_BIOLOGY,
+            MissionTypes.CAT_BODY,
             0,
             MissionTypes.ParamTiming.PreAsk,
             0,

@@ -78,7 +78,7 @@ wire: ## set peers and copy the executor + DVN config, both directions
 
 params: ## price every activation at 1-2 ORE
 	@CONTROL=$(shell python3 -c "import json;print(json.load(open('$(DEPLOY_FILE)'))['apechain']['control'])") \
-	  SENDER=$(SENDER) forge script script/SporeParams.s.sol \
+	  SENDER=$(SENDER) forge script script/CollectionParams.s.sol \
 	  --account $(ACCOUNT) --sender $(SENDER) --rpc-url $(APE_RPC) --broadcast --slow
 
 # ---------------------------------------------------------------- first deploy
@@ -136,5 +136,5 @@ deploy-collection: ## deploy the collection on Robinhood
 	@LAYERZERO_ENDPOINT=$(RH_ENDPOINT) APECHAIN_EID=$(APE_EID) \
 	  TRAIT_ROOT=$$(cd ../frontend && node scripts/build-trait-table.mjs 12) \
 	  OPEN_MINT=$(or $(OPEN_MINT),true) OPEN_MINT_CAP=$(or $(OPEN_MINT_CAP),2) SENDER=$(SENDER) \
-	  forge script script/DeploySpore.s.sol \
+	  forge script script/DeployCollection.s.sol \
 	  --account $(ACCOUNT) --sender $(SENDER) --rpc-url $(RH_RPC) --broadcast --slow

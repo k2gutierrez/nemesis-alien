@@ -8,15 +8,15 @@ interface IMissionControlParams {
 }
 
 /**
- * @title SporeParams
- * @notice Prices every activation for the SPORE test build in a single broadcast.
+ * @title CollectionParams
+ * @notice Prices every activation for the collection build in a single broadcast.
  *
  * @dev One script instead of six `cast send` calls: one password prompt, six transactions, and an
  *      abort in the middle rolls nothing back but at least fails loudly.
  *
  *        make spore-params MAINNET=1
  */
-contract SporeParams is Script {
+contract CollectionParams is Script {
     function run() external {
         address control = vm.envAddress("CONTROL");
         IMissionControlParams mc = IMissionControlParams(control);

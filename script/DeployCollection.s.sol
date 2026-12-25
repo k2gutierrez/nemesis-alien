@@ -32,7 +32,7 @@ import {MissionTypes} from "../contracts/shared/MissionTypes.sol";
  *      receiver is still deployed so its wiring can be exercised; switch with
  *      `setMissionReceiver` when a transport exists.
  */
-contract DeploySpore is Deployment {
+contract DeployCollection is Deployment {
     // Canonical ERC-6551 / Tokenbound addresses on Robinhood Chain. They must stay canonical:
     // AccountV3 and AccountProxy have their references baked into the runtime bytecode.
     address internal constant REGISTRY = 0x000000006551c19487814612e58FE06813775758;
@@ -53,7 +53,7 @@ contract DeploySpore is Deployment {
         vm.startBroadcast();
 
         AlienData data = new AlienData(deployer);
-        AlienRenderer renderer = new AlienRenderer(address(data), "Spore");
+        AlienRenderer renderer = new AlienRenderer(address(data), "Alien Nemesis");
         MockERC721CValidator validator = new MockERC721CValidator();
         // On a real network LAYERZERO_ENDPOINT is set and the mock is skipped.
         address endpointAddr = vm.envOr("LAYERZERO_ENDPOINT", address(0));
@@ -83,8 +83,8 @@ contract DeploySpore is Deployment {
         data.setMutator(address(alien));
         receiver.setApechainPeer(vm.envOr("APECHAIN_PEER", APECHAIN_SENDER));
 
-        // ---- SPORE test identity and cheap economics ----
-        alien.setCollectionName("Spore", "SPR");
+        // ---- collection identity and cheap economics ----
+        alien.setCollectionName("Alien Nemesis", "NEMESIS");
         alien.setEconomics(
             uint256(vm.envOr("GEM_PER_ENERGY", uint256(1 ether))),
             uint256(vm.envOr("ENERGY_AWAKENED", uint256(3))),
@@ -107,7 +107,7 @@ contract DeploySpore is Deployment {
         vm.stopBroadcast();
 
         console2.log("");
-        console2.log("=== SPORE test deployment ===");
+        console2.log("=== collection deployment ===");
         console2.log("deployer        ", deployer);
         console2.log("AlienData       ", address(data));
         console2.log("AlienRenderer   ", address(renderer));
@@ -209,10 +209,10 @@ contract DeploySpore is Deployment {
         bytes32 s2 = keccak256("salt.weakness");
         bytes32 s3 = keccak256("salt.mutation");
 
-        bytes32 l0 = _leaf(1, MissionTypes.SLOT_SPECIES, "Xenomorph", s0);
-        bytes32 l1 = _leaf(1, MissionTypes.SLOT_ARMOR, "Chitin", s1);
-        bytes32 l2 = _leaf(1, MissionTypes.SLOT_WEAKNESS, "Light", s2);
-        bytes32 l3 = _leaf(1, MissionTypes.SLOT_MUTATION, "Stable", s3);
+        bytes32 l0 = _leaf(1, MissionTypes.SLOT_BODY, "Green", s0);
+        bytes32 l1 = _leaf(1, MissionTypes.SLOT_CLOTHES, "White shirt", s1);
+        bytes32 l2 = _leaf(1, MissionTypes.SLOT_MAIN, "Frame", s2);
+        bytes32 l3 = _leaf(1, MissionTypes.SLOT_NECK, "Silver chain", s3);
 
         root = _pair(_pair(l0, l1), _pair(l2, l3));
         alien.commitTraitRoot(root);

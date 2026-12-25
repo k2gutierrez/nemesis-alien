@@ -83,7 +83,7 @@ contract NemesisAlien is ERC721A, Ownable2Step, ERC2981, ICreatorToken, NemesisI
     uint256 public categoryUnlockThreshold = 100_000 ether;
 
     /// @notice Display name and symbol, so a test deployment can look different.
-    string private _tokenName = "Nemesis";
+    string private _tokenName = "Alien Nemesis";
     string private _tokenSymbol = "NEMESIS";
 
     /// @notice When true, anyone may mint up to `openMintCap` per address.
@@ -220,7 +220,7 @@ contract NemesisAlien is ERC721A, Ownable2Step, ERC2981, ICreatorToken, NemesisI
         address accountImpl_,
         bytes32 accountSalt_
     )
-        ERC721A("Nemesis", "NEMESIS")
+        ERC721A("Alien Nemesis", "NEMESIS")
         Ownable(initialOwner)
         NemesisInventory(registry_, accountProxy_, accountImpl_, accountSalt_)
     {

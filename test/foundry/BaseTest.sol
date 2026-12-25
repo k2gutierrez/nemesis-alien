@@ -50,15 +50,15 @@ abstract contract BaseTest is Test {
     MockTransferValidator internal validator;
 
     // ---- sealed trait fixture: four leaves for Alien #1 ----
-    bytes32 internal constant SALT_SPECIES = keccak256("salt.species");
-    bytes32 internal constant SALT_ARMOR = keccak256("salt.armor");
-    bytes32 internal constant SALT_WEAKNESS = keccak256("salt.weakness");
-    bytes32 internal constant SALT_MUTATION = keccak256("salt.mutation");
+    bytes32 internal constant SALT_BODY = keccak256("salt.species");
+    bytes32 internal constant SALT_CLOTHES = keccak256("salt.armor");
+    bytes32 internal constant SALT_MAIN = keccak256("salt.weakness");
+    bytes32 internal constant SALT_NECK = keccak256("salt.mutation");
 
-    string internal constant V_SPECIES = "Xenomorph";
-    string internal constant V_ARMOR = "Chitin";
-    string internal constant V_WEAKNESS = "Light";
-    string internal constant V_MUTATION = "Stable";
+    string internal constant V_BODY = "Green";
+    string internal constant V_CLOTHES = "White shirt";
+    string internal constant V_MAIN = "Frame";
+    string internal constant V_NECK = "Silver chain";
 
     bytes32 internal l0;
     bytes32 internal l1;
@@ -70,7 +70,7 @@ abstract contract BaseTest is Test {
         _installTokenbound();
 
         data = new AlienData(owner);
-        renderer = new AlienRenderer(address(data), "Nemesis");
+        renderer = new AlienRenderer(address(data), "Alien Nemesis");
         validator = new MockTransferValidator();
         endpoint = new MockLZEndpoint();
         endpoint.setNativeFee(0); // tests that care about fees set it explicitly
@@ -137,10 +137,10 @@ abstract contract BaseTest is Test {
     }
 
     function _buildTree() internal {
-        l0 = leafOf(1, MissionTypes.SLOT_SPECIES, V_SPECIES, SALT_SPECIES);
-        l1 = leafOf(1, MissionTypes.SLOT_ARMOR, V_ARMOR, SALT_ARMOR);
-        l2 = leafOf(1, MissionTypes.SLOT_WEAKNESS, V_WEAKNESS, SALT_WEAKNESS);
-        l3 = leafOf(1, MissionTypes.SLOT_MUTATION, V_MUTATION, SALT_MUTATION);
+        l0 = leafOf(1, MissionTypes.SLOT_BODY, V_BODY, SALT_BODY);
+        l1 = leafOf(1, MissionTypes.SLOT_CLOTHES, V_CLOTHES, SALT_CLOTHES);
+        l2 = leafOf(1, MissionTypes.SLOT_MAIN, V_MAIN, SALT_MAIN);
+        l3 = leafOf(1, MissionTypes.SLOT_NECK, V_NECK, SALT_NECK);
         root = pair(pair(l0, l1), pair(l2, l3));
     }
 

@@ -52,7 +52,7 @@ contract DeployLocal is Script {
         vm.startBroadcast();
 
         AlienData data = new AlienData(deployer);
-        AlienRenderer renderer = new AlienRenderer(address(data), "Nemesis");
+        AlienRenderer renderer = new AlienRenderer(address(data), "Alien Nemesis");
         MockERC721CValidator validator = new MockERC721CValidator();
         // On a real network LAYERZERO_ENDPOINT is set and the mock is skipped.
         address endpointAddr = vm.envOr("LAYERZERO_ENDPOINT", address(0));
@@ -210,10 +210,10 @@ contract DeployLocal is Script {
         bytes32 s2 = keccak256("salt.weakness");
         bytes32 s3 = keccak256("salt.mutation");
 
-        bytes32 l0 = _leaf(1, MissionTypes.SLOT_SPECIES, "Xenomorph", s0);
-        bytes32 l1 = _leaf(1, MissionTypes.SLOT_ARMOR, "Chitin", s1);
-        bytes32 l2 = _leaf(1, MissionTypes.SLOT_WEAKNESS, "Light", s2);
-        bytes32 l3 = _leaf(1, MissionTypes.SLOT_MUTATION, "Stable", s3);
+        bytes32 l0 = _leaf(1, MissionTypes.SLOT_BODY, "Green", s0);
+        bytes32 l1 = _leaf(1, MissionTypes.SLOT_CLOTHES, "White shirt", s1);
+        bytes32 l2 = _leaf(1, MissionTypes.SLOT_MAIN, "Frame", s2);
+        bytes32 l3 = _leaf(1, MissionTypes.SLOT_NECK, "Silver chain", s3);
 
         root = _pair(_pair(l0, l1), _pair(l2, l3));
         alien.commitTraitRoot(root);

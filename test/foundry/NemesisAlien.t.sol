@@ -75,13 +75,13 @@ contract NemesisAlienTest is BaseTest {
     }
 
     function test_CategoryUnlocksOnlyAtThreshold() public {
-        _credit(1, MissionTypes.CAT_BIOLOGY, 99_999 ether);
-        assertFalse(alien.categoryUnlocked(1, MissionTypes.CAT_BIOLOGY));
+        _credit(1, MissionTypes.CAT_BODY, 99_999 ether);
+        assertFalse(alien.categoryUnlocked(1, MissionTypes.CAT_BODY));
 
-        _credit(1, MissionTypes.CAT_BIOLOGY, 1 ether);
-        assertTrue(alien.categoryUnlocked(1, MissionTypes.CAT_BIOLOGY));
+        _credit(1, MissionTypes.CAT_BODY, 1 ether);
+        assertTrue(alien.categoryUnlocked(1, MissionTypes.CAT_BODY));
         // Unlocking one category must not unlock a neighbour.
-        assertFalse(alien.categoryUnlocked(1, MissionTypes.CAT_WEAPONRY));
+        assertFalse(alien.categoryUnlocked(1, MissionTypes.CAT_GEAR));
     }
 
     function test_CreditBurnOnlyReceiver() public {
@@ -95,30 +95,30 @@ contract NemesisAlienTest is BaseTest {
     // ---------------------------------------------------------------------
 
     function test_RevealProvesAgainstTheRoot() public {
-        _credit(1, MissionTypes.CAT_BIOLOGY, 100_000 ether);
+        _credit(1, MissionTypes.CAT_BODY, 100_000 ether);
 
         vm.prank(address(receiver));
-        alien.revealTrait(1, MissionTypes.SLOT_SPECIES, V_SPECIES, SALT_SPECIES, proofFor(l0));
+        alien.revealTrait(1, MissionTypes.SLOT_BODY, V_BODY, SALT_BODY, proofFor(l0));
 
-        assertEq(uint8(data.slotState(1, MissionTypes.SLOT_SPECIES)), uint8(IAlienData.SlotState.Revealed));
-        assertEq(data.slotValue(1, MissionTypes.SLOT_SPECIES), V_SPECIES);
+        assertEq(uint8(data.slotState(1, MissionTypes.SLOT_BODY)), uint8(IAlienData.SlotState.Revealed));
+        assertEq(data.slotValue(1, MissionTypes.SLOT_BODY), V_BODY);
     }
 
     function test_RevealRejectsFabricatedValue() public {
-        _credit(1, MissionTypes.CAT_BIOLOGY, 100_000 ether);
+        _credit(1, MissionTypes.CAT_BODY, 100_000 ether);
 
         vm.prank(address(receiver));
         vm.expectRevert(NemesisAlien.InvalidProof.selector);
-        alien.revealTrait(1, MissionTypes.SLOT_SPECIES, "Hivemind", SALT_SPECIES, proofFor(l0));
+        alien.revealTrait(1, MissionTypes.SLOT_BODY, "Hivemind", SALT_BODY, proofFor(l0));
     }
 
     function test_RevealRejectsProofForAnotherAlien() public {
-        _credit(1, MissionTypes.CAT_BIOLOGY, 100_000 ether);
+        _credit(1, MissionTypes.CAT_BODY, 100_000 ether);
 
-        bytes32 foreign = leafOf(2, MissionTypes.SLOT_SPECIES, V_SPECIES, SALT_SPECIES);
+        bytes32 foreign = leafOf(2, MissionTypes.SLOT_BODY, V_BODY, SALT_BODY);
         vm.prank(address(receiver));
         vm.expectRevert(NemesisAlien.InvalidProof.selector);
-        alien.revealTrait(1, MissionTypes.SLOT_SPECIES, V_SPECIES, SALT_SPECIES, proofFor(foreign));
+        alien.revealTrait(1, MissionTypes.SLOT_BODY, V_BODY, SALT_BODY, proofFor(foreign));
     }
 
     /// @dev The commitment has to predate the sale, so a root cannot be committed after minting.
@@ -132,17 +132,17 @@ contract NemesisAlienTest is BaseTest {
 
     function test_RevealBlockedWhileCategoryLocked() public {
         vm.prank(address(receiver));
-        vm.expectRevert(abi.encodeWithSelector(NemesisAlien.CategoryLocked.selector, MissionTypes.CAT_BIOLOGY));
-        alien.revealTrait(1, MissionTypes.SLOT_SPECIES, V_SPECIES, SALT_SPECIES, proofFor(l0));
+        vm.expectRevert(abi.encodeWithSelector(NemesisAlien.CategoryLocked.selector, MissionTypes.CAT_BODY));
+        alien.revealTrait(1, MissionTypes.SLOT_BODY, V_BODY, SALT_BODY, proofFor(l0));
     }
 
     function test_RevealTwiceReverts() public {
-        _credit(1, MissionTypes.CAT_BIOLOGY, 100_000 ether);
+        _credit(1, MissionTypes.CAT_BODY, 100_000 ether);
 
         vm.startPrank(address(receiver));
-        alien.revealTrait(1, MissionTypes.SLOT_SPECIES, V_SPECIES, SALT_SPECIES, proofFor(l0));
-        vm.expectRevert(abi.encodeWithSelector(AlienData.SlotNotSealed.selector, MissionTypes.SLOT_SPECIES));
-        alien.revealTrait(1, MissionTypes.SLOT_SPECIES, V_SPECIES, SALT_SPECIES, proofFor(l0));
+        alien.revealTrait(1, MissionTypes.SLOT_BODY, V_BODY, SALT_BODY, proofFor(l0));
+        vm.expectRevert(abi.encodeWithSelector(AlienData.SlotNotSealed.selector, MissionTypes.SLOT_BODY));
+        alien.revealTrait(1, MissionTypes.SLOT_BODY, V_BODY, SALT_BODY, proofFor(l0));
         vm.stopPrank();
     }
 
@@ -150,13 +150,13 @@ contract NemesisAlienTest is BaseTest {
         // No category unlock: Breach is supposed to work anyway.
         vm.prank(address(receiver));
         alien.exposeTrait(
-            1, MissionTypes.SLOT_ARMOR, V_ARMOR, SALT_ARMOR, proofFor(l1), uint64(block.timestamp) + 7 days
+            1, MissionTypes.SLOT_CLOTHES, V_CLOTHES, SALT_CLOTHES, proofFor(l1), uint64(block.timestamp) + 7 days
         );
 
-        assertEq(uint8(data.slotState(1, MissionTypes.SLOT_ARMOR)), uint8(IAlienData.SlotState.Exposed));
+        assertEq(uint8(data.slotState(1, MissionTypes.SLOT_CLOTHES)), uint8(IAlienData.SlotState.Exposed));
 
         vm.warp(block.timestamp + 7 days);
-        assertEq(uint8(data.slotState(1, MissionTypes.SLOT_ARMOR)), uint8(IAlienData.SlotState.Sealed));
+        assertEq(uint8(data.slotState(1, MissionTypes.SLOT_CLOTHES)), uint8(IAlienData.SlotState.Sealed));
     }
 
     function test_EnergySlotIsNeverWritable() public {
@@ -181,7 +181,7 @@ contract NemesisAlienTest is BaseTest {
         assertTrue(_startsWith(uri, "data:application/json;base64,"));
 
         string memory json = string(Base64.decode(_after(uri, "data:application/json;base64,")));
-        assertTrue(_contains(json, '"name":"Nemesis #1"'));
+        assertTrue(_contains(json, '"name":"Alien Nemesis #1"'));
         assertTrue(_contains(json, "data:image/svg+xml;base64,"));
         assertTrue(_contains(json, '"trait_type":"Status","value":"Dormant"'));
     }
@@ -415,9 +415,9 @@ contract NemesisAlienTest is BaseTest {
 
     function test_CollectionCanBeRenamed() public {
         vm.prank(owner);
-        alien.setCollectionName("Spore", "SPR");
-        assertEq(alien.name(), "Spore");
-        assertEq(alien.symbol(), "SPR");
+        alien.setCollectionName("Alien Nemesis", "NEMESIS");
+        assertEq(alien.name(), "Alien Nemesis");
+        assertEq(alien.symbol(), "NEMESIS");
     }
 
     // ---------------------------------------------------------------------

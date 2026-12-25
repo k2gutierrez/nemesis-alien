@@ -36,7 +36,7 @@ contract FullStackTest is BaseTest {
         // Metadata before anything happened. tokenURI is a base64 data URI, so decode first.
         string memory before = _json(alien.tokenURI(1));
         assertTrue(_contains(before, '"Status","value":"Dormant"'));
-        assertFalse(_contains(before, "Xenomorph"), "nothing revealed yet");
+        assertFalse(_contains(before, "Green"), "nothing revealed yet");
 
         // A mission arrives from ApeChain: 100,000 GEM burned into BIOLOGY, blind target (PreAsk).
         MissionTypes.MissionOrder memory o = _order(
@@ -44,8 +44,8 @@ contract FullStackTest is BaseTest {
             1,
             alice,
             100_000 ether,
-            MissionTypes.CAT_BIOLOGY,
-            MissionTypes.SLOT_SPECIES,
+            MissionTypes.CAT_BODY,
+            MissionTypes.SLOT_BODY,
             MissionTypes.ParamTiming.PreAsk,
             0,
             1
@@ -54,17 +54,17 @@ contract FullStackTest is BaseTest {
 
         // Energy and category were credited on receipt.
         assertEq(alien.energy(1), 100);
-        assertTrue(alien.categoryUnlocked(1, MissionTypes.CAT_BIOLOGY));
+        assertTrue(alien.categoryUnlocked(1, MissionTypes.CAT_BODY));
 
         // Metadata already reflects the energy, before the trait is settled.
         assertTrue(_contains(_json(alien.tokenURI(1)), '"Status","value":"Awakened"'));
 
         // A bystander settles the activation with the offchain proof.
         vm.prank(bob);
-        receiver.settleIdentify(guid, MissionTypes.SLOT_SPECIES, V_SPECIES, SALT_SPECIES, proofFor(l0));
+        receiver.settleIdentify(guid, MissionTypes.SLOT_BODY, V_BODY, SALT_BODY, proofFor(l0));
 
         string memory afterJson = _json(alien.tokenURI(1));
-        assertTrue(_contains(afterJson, "Xenomorph"), "revealed trait must reach the metadata");
+        assertTrue(_contains(afterJson, "Green"), "revealed trait must reach the metadata");
         assertTrue(_contains(afterJson, '"Status","value":"Awakened"'));
     }
 

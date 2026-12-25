@@ -11,7 +11,7 @@ const APECHAIN_EID = 30312;
 const ROBINHOOD_EID = 30416;
 
 const ACT = { IDENTIFY: 1, EXTRACT_DNA: 2, BREACH: 3, FIRST_CONTACT: 4, MUTATION: 5, FEED: 6 };
-const CAT = { NONE: 0, BIOLOGY: 1, WEAPONRY: 2, ORIGIN: 3, WEAKNESS: 4 };
+const CAT = { NONE: 0, BODY: 1, GEAR: 2, RIDE: 3, FRAME: 4 };
 const TIMING = { PRE_ASK: 0, POST_SOLVE: 1 };
 
 /** Enough GEM to open every category gate and clear the Evolved rung. */
@@ -47,7 +47,7 @@ function encodeMission(o: OrderFields): string {
         protagonistId: o.protagonistId ?? 1,
         burner: o.burner,
         amount: o.amount ?? UNLOCK,
-        categoryId: o.categoryId ?? CAT.BIOLOGY,
+        categoryId: o.categoryId ?? CAT.BODY,
         slot: o.slot ?? SLOT.Energy, // Energy is the "no slot committed" sentinel
         timing: o.timing ?? TIMING.PRE_ASK,
         randomness: o.randomness ?? 0n,
@@ -191,7 +191,7 @@ describe("MissionReceiver", () => {
 
       expect(await nft.totalBurned(1)).to.equal(UNLOCK);
       expect(await nft.energy(1)).to.equal(100);
-      expect(await nft.categoryUnlocked(1, CAT.BIOLOGY)).to.equal(true);
+      expect(await nft.categoryUnlocked(1, CAT.BODY)).to.equal(true);
     });
 
     it("credits an unknown activation id instead of reverting — the GEM is already gone", async () => {
@@ -239,166 +239,166 @@ describe("MissionReceiver", () => {
   describe("Identify — PreAsk", () => {
     it("fixes the committed slot and lets anyone settle it", async () => {
       const { alice, bob, nft, data, receiver, deliver, find, proofFor } = await deploy();
-      const leaf = find(1, SLOT.Species);
+      const leaf = find(1, SLOT.Body);
 
       const { guid } = await deliver({
         activationId: ACT.IDENTIFY,
         alienId: 1,
         burner: alice.address,
-        categoryId: CAT.BIOLOGY,
-        slot: SLOT.Species,
+        categoryId: CAT.BODY,
+        slot: SLOT.Body,
         timing: TIMING.PRE_ASK,
       });
 
       const a = await receiver.activations(guid);
       expect(a.status).to.equal(1); // Pending
-      expect(a.slot).to.equal(SLOT.Species);
+      expect(a.slot).to.equal(SLOT.Body);
 
       // bob is a stranger; a bad proof would only cost him gas, so settlement is open.
       await expect(
-        receiver.connect(bob).settleIdentify(guid, SLOT.Species, leaf.value, leaf.salt, proofFor(leaf))
+        receiver.connect(bob).settleIdentify(guid, SLOT.Body, leaf.value, leaf.salt, proofFor(leaf))
       )
         .to.emit(receiver, "ActivationSettled")
-        .withArgs(guid, 1, ACT.IDENTIFY, SLOT.Species);
+        .withArgs(guid, 1, ACT.IDENTIFY, SLOT.Body);
 
-      expect(await data.slotState(1, SLOT.Species)).to.equal(1); // Revealed
-      expect(await data.slotValue(1, SLOT.Species)).to.equal(leaf.value);
+      expect(await data.slotState(1, SLOT.Body)).to.equal(1); // Revealed
+      expect(await data.slotValue(1, SLOT.Body)).to.equal(leaf.value);
       expect(await nft.energy(1)).to.equal(100);
     });
 
     it("will not let a settler retarget a committed slot", async () => {
       const { alice, receiver, deliver, find, proofFor } = await deploy();
-      const other = find(1, SLOT.Mutation);
+      const other = find(1, SLOT.Neck);
 
       const { guid } = await deliver({
         activationId: ACT.IDENTIFY,
         alienId: 1,
         burner: alice.address,
-        categoryId: CAT.BIOLOGY,
-        slot: SLOT.Species,
+        categoryId: CAT.BODY,
+        slot: SLOT.Body,
         timing: TIMING.PRE_ASK,
       });
 
       await expect(
-        receiver.settleIdentify(guid, SLOT.Mutation, other.value, other.salt, proofFor(other))
+        receiver.settleIdentify(guid, SLOT.Neck, other.value, other.salt, proofFor(other))
       ).to.be.revertedWithCustomError(receiver, "SlotIsFixed");
     });
 
     it("draws the slot from vRNG when the order committed none", async () => {
       const { alice, data, receiver, deliver, find, proofFor } = await deploy();
 
-      // BIOLOGY = [Species, Mutation, Intelligence]; randomness 1 selects index 1.
+      // BODY = [Body, Eyes, Mouth, Head]; randomness 1 selects index 1 = Eyes.
       const { guid } = await deliver({
         activationId: ACT.IDENTIFY,
         alienId: 1,
         burner: alice.address,
-        categoryId: CAT.BIOLOGY,
+        categoryId: CAT.BODY,
         slot: SLOT.Energy,
         timing: TIMING.PRE_ASK,
         randomness: 1n,
       });
 
-      expect((await receiver.activations(guid)).slot).to.equal(SLOT.Mutation);
+      expect((await receiver.activations(guid)).slot).to.equal(SLOT.Eyes);
 
-      const leaf = find(1, SLOT.Mutation);
-      await receiver.settleIdentify(guid, SLOT.Mutation, leaf.value, leaf.salt, proofFor(leaf));
-      expect(await data.slotValue(1, SLOT.Mutation)).to.equal(leaf.value);
+      const leaf = find(1, SLOT.Eyes);
+      await receiver.settleIdentify(guid, SLOT.Eyes, leaf.value, leaf.salt, proofFor(leaf));
+      expect(await data.slotValue(1, SLOT.Eyes)).to.equal(leaf.value);
     });
 
     it("treats a slot outside its own burn category as no commitment", async () => {
       const { alice, receiver, deliver } = await deploy();
-      // Armor is WEAPONRY, but the burn was into BIOLOGY. Neither retarget nor revert: unresolve.
+      // Clothes is GEAR, but the burn was into BODY. Neither retarget nor revert: unresolve.
       const { guid } = await deliver({
         activationId: ACT.IDENTIFY,
         alienId: 1,
         burner: alice.address,
-        categoryId: CAT.BIOLOGY,
-        slot: SLOT.Armor,
+        categoryId: CAT.BODY,
+        slot: SLOT.Clothes,
         timing: TIMING.PRE_ASK,
         randomness: 0n,
       });
-      expect((await receiver.activations(guid)).slot).to.equal(SLOT.Species); // BIOLOGY[0]
+      expect((await receiver.activations(guid)).slot).to.equal(SLOT.Body); // BIOLOGY[0]
     });
 
     it("rejects a proof that does not match the sealed root", async () => {
       const { alice, receiver, nft, deliver, find, proofFor } = await deploy();
-      const leaf = find(1, SLOT.Species);
+      const leaf = find(1, SLOT.Body);
 
       const { guid } = await deliver({
         activationId: ACT.IDENTIFY,
         alienId: 1,
         burner: alice.address,
-        categoryId: CAT.BIOLOGY,
-        slot: SLOT.Species,
+        categoryId: CAT.BODY,
+        slot: SLOT.Body,
         timing: TIMING.PRE_ASK,
       });
 
       await expect(
-        receiver.settleIdentify(guid, SLOT.Species, "Progenitor", leaf.salt, proofFor(leaf))
+        receiver.settleIdentify(guid, SLOT.Body, "Progenitor", leaf.salt, proofFor(leaf))
       ).to.be.revertedWithCustomError(nft, "InvalidProof");
     });
 
     it("leaves the activation pending after a failed settle, so it can be retried", async () => {
       const { alice, receiver, data, deliver, find, proofFor } = await deploy();
-      const leaf = find(1, SLOT.Species);
+      const leaf = find(1, SLOT.Body);
 
       const { guid } = await deliver({
         activationId: ACT.IDENTIFY,
         alienId: 1,
         burner: alice.address,
-        categoryId: CAT.BIOLOGY,
-        slot: SLOT.Species,
+        categoryId: CAT.BODY,
+        slot: SLOT.Body,
         timing: TIMING.PRE_ASK,
       });
 
-      await expect(receiver.settleIdentify(guid, SLOT.Species, "Wrong", leaf.salt, proofFor(leaf))).to.be
+      await expect(receiver.settleIdentify(guid, SLOT.Body, "Wrong", leaf.salt, proofFor(leaf))).to.be
         .reverted;
       expect((await receiver.activations(guid)).status).to.equal(1); // still Pending
 
-      await receiver.settleIdentify(guid, SLOT.Species, leaf.value, leaf.salt, proofFor(leaf));
-      expect(await data.slotValue(1, SLOT.Species)).to.equal(leaf.value);
+      await receiver.settleIdentify(guid, SLOT.Body, leaf.value, leaf.salt, proofFor(leaf));
+      expect(await data.slotValue(1, SLOT.Body)).to.equal(leaf.value);
     });
 
     it("cannot be settled twice", async () => {
       const { alice, receiver, deliver, find, proofFor } = await deploy();
-      const leaf = find(1, SLOT.Species);
+      const leaf = find(1, SLOT.Body);
 
       const { guid } = await deliver({
         activationId: ACT.IDENTIFY,
         alienId: 1,
         burner: alice.address,
-        categoryId: CAT.BIOLOGY,
-        slot: SLOT.Species,
+        categoryId: CAT.BODY,
+        slot: SLOT.Body,
         timing: TIMING.PRE_ASK,
       });
 
-      await receiver.settleIdentify(guid, SLOT.Species, leaf.value, leaf.salt, proofFor(leaf));
+      await receiver.settleIdentify(guid, SLOT.Body, leaf.value, leaf.salt, proofFor(leaf));
       await expect(
-        receiver.settleIdentify(guid, SLOT.Species, leaf.value, leaf.salt, proofFor(leaf))
+        receiver.settleIdentify(guid, SLOT.Body, leaf.value, leaf.salt, proofFor(leaf))
       ).to.be.revertedWithCustomError(receiver, "NotPending");
     });
 
     it("refuses to settle one activation as another kind", async () => {
       const { alice, receiver, deliver, find, proofFor } = await deploy();
-      const leaf = find(1, SLOT.Species);
+      const leaf = find(1, SLOT.Body);
 
       const { guid } = await deliver({
         activationId: ACT.IDENTIFY,
         alienId: 1,
         burner: alice.address,
-        categoryId: CAT.BIOLOGY,
-        slot: SLOT.Species,
+        categoryId: CAT.BODY,
+        slot: SLOT.Body,
         timing: TIMING.PRE_ASK,
       });
 
       await expect(
-        receiver.settleBreach(guid, SLOT.Species, leaf.value, leaf.salt, proofFor(leaf))
+        receiver.settleBreach(guid, SLOT.Body, leaf.value, leaf.salt, proofFor(leaf))
       ).to.be.revertedWithCustomError(receiver, "WrongActivation");
     });
 
     it("still refuses a reveal whose category never unlocked", async () => {
       const { alice, receiver, nft, deliver, find, proofFor } = await deploy();
-      const leaf = find(2, SLOT.Species);
+      const leaf = find(2, SLOT.Body);
 
       // One tenth of the threshold: energy accrues, the gate stays shut.
       const { guid } = await deliver({
@@ -406,13 +406,13 @@ describe("MissionReceiver", () => {
         alienId: 2,
         burner: alice.address,
         amount: GEM(10_000),
-        categoryId: CAT.BIOLOGY,
-        slot: SLOT.Species,
+        categoryId: CAT.BODY,
+        slot: SLOT.Body,
         timing: TIMING.PRE_ASK,
       });
 
       await expect(
-        receiver.settleIdentify(guid, SLOT.Species, leaf.value, leaf.salt, proofFor(leaf))
+        receiver.settleIdentify(guid, SLOT.Body, leaf.value, leaf.salt, proofFor(leaf))
       ).to.be.revertedWithCustomError(nft, "CategoryLocked");
     });
   });
@@ -426,7 +426,7 @@ describe("MissionReceiver", () => {
         activationId: ACT.IDENTIFY,
         alienId: 1,
         burner: alice.address,
-        categoryId: CAT.BIOLOGY,
+        categoryId: CAT.BODY,
         timing: TIMING.POST_SOLVE,
         randomness: 12345n,
       });
@@ -436,45 +436,45 @@ describe("MissionReceiver", () => {
         .to.emit(receiver, "ActivationOpened")
         .withArgs(guid, 1, ACT.IDENTIFY, alice.address, SLOT.Energy, TIMING.POST_SOLVE, 12345n);
 
-      const leaf = find(1, SLOT.Intelligence);
+      const leaf = find(1, SLOT.Head);
       await receiver
         .connect(alice)
-        .settleIdentify(guid, SLOT.Intelligence, leaf.value, leaf.salt, proofFor(leaf));
+        .settleIdentify(guid, SLOT.Head, leaf.value, leaf.salt, proofFor(leaf));
 
-      expect(await data.slotValue(1, SLOT.Intelligence)).to.equal(leaf.value);
+      expect(await data.slotValue(1, SLOT.Head)).to.equal(leaf.value);
     });
 
     it("gives the tactical choice to the burner alone", async () => {
       const { alice, bob, receiver, deliver, find, proofFor } = await deploy();
-      const leaf = find(1, SLOT.Species);
+      const leaf = find(1, SLOT.Body);
 
       const { guid } = await deliver({
         activationId: ACT.IDENTIFY,
         alienId: 1,
         burner: alice.address,
-        categoryId: CAT.BIOLOGY,
+        categoryId: CAT.BODY,
         timing: TIMING.POST_SOLVE,
       });
 
       await expect(
-        receiver.connect(bob).settleIdentify(guid, SLOT.Species, leaf.value, leaf.salt, proofFor(leaf))
+        receiver.connect(bob).settleIdentify(guid, SLOT.Body, leaf.value, leaf.salt, proofFor(leaf))
       ).to.be.revertedWithCustomError(receiver, "OnlyBurnerMayChoose");
     });
 
     it("confines the choice to the category the burn paid into", async () => {
       const { alice, receiver, deliver, find, proofFor } = await deploy();
-      const leaf = find(1, SLOT.Armor); // WEAPONRY
+      const leaf = find(1, SLOT.Clothes); // WEAPONRY
 
       const { guid } = await deliver({
         activationId: ACT.IDENTIFY,
         alienId: 1,
         burner: alice.address,
-        categoryId: CAT.BIOLOGY,
+        categoryId: CAT.BODY,
         timing: TIMING.POST_SOLVE,
       });
 
       await expect(
-        receiver.connect(alice).settleIdentify(guid, SLOT.Armor, leaf.value, leaf.salt, proofFor(leaf))
+        receiver.connect(alice).settleIdentify(guid, SLOT.Clothes, leaf.value, leaf.salt, proofFor(leaf))
       ).to.be.revertedWithCustomError(receiver, "SlotOutsideCategory");
     });
 
@@ -484,7 +484,7 @@ describe("MissionReceiver", () => {
         activationId: ACT.IDENTIFY,
         alienId: 1,
         burner: alice.address,
-        categoryId: CAT.BIOLOGY,
+        categoryId: CAT.BODY,
         timing: TIMING.POST_SOLVE,
       });
 
@@ -498,7 +498,7 @@ describe("MissionReceiver", () => {
   describe("Breach", () => {
     it("exposes a trait for the breach window, bypassing the category gate", async () => {
       const { alice, data, receiver, deliver, find, proofFor } = await deploy();
-      const leaf = find(4, SLOT.Weakness);
+      const leaf = find(4, SLOT.Main);
 
       // Nothing near the unlock threshold, and a WEAKNESS slot from a BIOLOGY-less burn.
       const { guid } = await deliver({
@@ -506,37 +506,37 @@ describe("MissionReceiver", () => {
         alienId: 4,
         burner: alice.address,
         amount: GEM(2_500),
-        categoryId: CAT.WEAKNESS,
-        slot: SLOT.Weakness,
+        categoryId: CAT.FRAME,
+        slot: SLOT.Main,
         timing: TIMING.PRE_ASK,
       });
 
-      expect(await (await ethers.getContractAt("NemesisAlien", await data.mutator())).categoryUnlocked(4, CAT.WEAKNESS))
+      expect(await (await ethers.getContractAt("NemesisAlien", await data.mutator())).categoryUnlocked(4, CAT.FRAME))
         .to.equal(false);
 
-      await receiver.settleBreach(guid, SLOT.Weakness, leaf.value, leaf.salt, proofFor(leaf));
-      expect(await data.slotState(4, SLOT.Weakness)).to.equal(2); // Exposed
-      expect(await data.slotValue(4, SLOT.Weakness)).to.equal(leaf.value);
+      await receiver.settleBreach(guid, SLOT.Main, leaf.value, leaf.salt, proofFor(leaf));
+      expect(await data.slotState(4, SLOT.Main)).to.equal(2); // Exposed
+      expect(await data.slotValue(4, SLOT.Main)).to.equal(leaf.value);
     });
 
     it("lapses back to Sealed after seven days", async () => {
       const { alice, data, receiver, deliver, find, proofFor } = await deploy();
-      const leaf = find(4, SLOT.Weakness);
+      const leaf = find(4, SLOT.Main);
 
       const { guid } = await deliver({
         activationId: ACT.BREACH,
         alienId: 4,
         burner: alice.address,
         amount: GEM(2_500),
-        categoryId: CAT.WEAKNESS,
-        slot: SLOT.Weakness,
+        categoryId: CAT.FRAME,
+        slot: SLOT.Main,
         timing: TIMING.PRE_ASK,
       });
-      await receiver.settleBreach(guid, SLOT.Weakness, leaf.value, leaf.salt, proofFor(leaf));
+      await receiver.settleBreach(guid, SLOT.Main, leaf.value, leaf.salt, proofFor(leaf));
 
       await time.increase(7 * 24 * 60 * 60 + 1);
-      expect(await data.slotState(4, SLOT.Weakness)).to.equal(0); // Sealed
-      expect(await data.slotValue(4, SLOT.Weakness)).to.equal("");
+      expect(await data.slotState(4, SLOT.Main)).to.equal(0); // Sealed
+      expect(await data.slotValue(4, SLOT.Main)).to.equal("");
     });
   });
 
@@ -551,73 +551,73 @@ describe("MissionReceiver", () => {
      */
     it("routes a reroll through to the Alien and re-proves the sealed leaf", async () => {
       const { alice, data, receiver, deliver, find, proofFor } = await deploy();
-      const leaf = find(1, SLOT.Species);
+      const leaf = find(1, SLOT.Body);
 
       const { guid: g1 } = await deliver({
         activationId: ACT.IDENTIFY,
         alienId: 1,
         burner: alice.address,
-        categoryId: CAT.BIOLOGY,
-        slot: SLOT.Species,
+        categoryId: CAT.BODY,
+        slot: SLOT.Body,
       });
-      await receiver.settleIdentify(g1, SLOT.Species, leaf.value, leaf.salt, proofFor(leaf));
+      await receiver.settleIdentify(g1, SLOT.Body, leaf.value, leaf.salt, proofFor(leaf));
 
       const { guid: g2 } = await deliver({
         activationId: ACT.MUTATION,
         alienId: 1,
         burner: alice.address,
-        categoryId: CAT.BIOLOGY,
-        slot: SLOT.Species,
+        categoryId: CAT.BODY,
+        slot: SLOT.Body,
         srcNonce: 2,
       });
 
-      await expect(receiver.settleMutation(g2, SLOT.Species, leaf.value, leaf.salt, proofFor(leaf)))
+      await expect(receiver.settleMutation(g2, SLOT.Body, leaf.value, leaf.salt, proofFor(leaf)))
         .to.emit(data, "TraitRerolled")
-        .withArgs(1, SLOT.Species, leaf.value, leaf.value);
+        .withArgs(1, SLOT.Body, leaf.value, leaf.value);
     });
 
     it("cannot reroll to another Alien's value — the merkle leaf binds alienId", async () => {
       const { alice, nft, receiver, deliver, find, proofFor } = await deploy();
 
-      const own = find(1, SLOT.Species);
+      const own = find(1, SLOT.Body);
       const { guid: g1 } = await deliver({
         activationId: ACT.IDENTIFY,
         alienId: 1,
         burner: alice.address,
-        categoryId: CAT.BIOLOGY,
-        slot: SLOT.Species,
+        categoryId: CAT.BODY,
+        slot: SLOT.Body,
       });
-      await receiver.settleIdentify(g1, SLOT.Species, own.value, own.salt, proofFor(own));
+      await receiver.settleIdentify(g1, SLOT.Body, own.value, own.salt, proofFor(own));
 
-      const other = find(7, SLOT.Species);
+      const other = find(7, SLOT.Body);
       const { guid: g2 } = await deliver({
         activationId: ACT.MUTATION,
         alienId: 1,
         burner: alice.address,
-        categoryId: CAT.BIOLOGY,
-        slot: SLOT.Species,
+        categoryId: CAT.BODY,
+        slot: SLOT.Body,
         srcNonce: 2,
       });
 
       await expect(
-        receiver.settleMutation(g2, SLOT.Species, other.value, other.salt, proofFor(other))
+        receiver.settleMutation(g2, SLOT.Body, other.value, other.salt, proofFor(other))
       ).to.be.revertedWithCustomError(nft, "InvalidProof");
     });
 
     it("cannot reroll a slot nobody has ever seen", async () => {
       const { alice, data, receiver, deliver, find, proofFor } = await deploy();
-      const leaf = find(1, SLOT.Mutation);
+      const leaf = find(1, SLOT.Neck);
 
       const { guid } = await deliver({
         activationId: ACT.MUTATION,
         alienId: 1,
         burner: alice.address,
-        categoryId: CAT.BIOLOGY,
-        slot: SLOT.Mutation,
+        categoryId: CAT.BODY,
+        slot: SLOT.Neck,
       });
 
       await expect(
-        receiver.settleMutation(guid, SLOT.Mutation, leaf.value, leaf.salt, proofFor(leaf))
+        receiver.settleMutation(guid, SLOT.Neck, leaf.value, leaf.salt, proofFor(leaf))
       ).to.be.revertedWithCustomError(data, "SlotNotRevealed");
     });
   });

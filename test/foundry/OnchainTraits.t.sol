@@ -18,8 +18,8 @@ contract OnchainTraitsTest is Test {
     address owner = makeAddr("owner");
     address loader = makeAddr("loader");
 
-    uint8 constant SPECIES = MissionTypes.SLOT_SPECIES;
-    uint8 constant ARMOR = MissionTypes.SLOT_ARMOR;
+    uint8 constant SPECIES = MissionTypes.SLOT_BODY;
+    uint8 constant ARMOR = MissionTypes.SLOT_CLOTHES;
 
     bytes32 constant PRE_SEED = keccak256("pre-seed");
 
@@ -27,7 +27,7 @@ contract OnchainTraitsTest is Test {
         traits = new OnchainTraits(owner);
 
         string[] memory species = new string[](3);
-        species[0] = "Xenomorph";
+        species[0] = "Green";
         species[1] = "Hivemind";
         species[2] = "Progenitor";
 
@@ -37,7 +37,7 @@ contract OnchainTraitsTest is Test {
         speciesWeights[2] = 5;
 
         string[] memory armor = new string[](2);
-        armor[0] = "Chitin";
+        armor[0] = "White shirt";
         armor[1] = "Absolute";
 
         uint16[] memory armorWeights = new uint16[](2);
