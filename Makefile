@@ -23,6 +23,7 @@ DEPLOY_FILE  ?= deployments/deployment.json
 APE_TOKEN       ?= 0x8f86a15EC17cb3369d8b3E666dAdBC11daA82b79
 APE_MINT_PRICE  ?= 0
 ETH_MINT_PRICE  ?= 0
+WHITELIST_MINT_CAP ?= 0
 
 BROADCAST = forge script $(1) --account $(ACCOUNT) --sender $(SENDER) --broadcast --slow
 
@@ -141,6 +142,7 @@ deploy-collection: ## deploy the collection on Robinhood (APE_TOKEN, APE_MINT_PR
 	  TRAIT_ROOT=$$(cd ../frontend && node scripts/build-trait-table.mjs 12) \
 	  OPEN_MINT=$(or $(OPEN_MINT),true) OPEN_MINT_CAP=$(or $(OPEN_MINT_CAP),2) \
 	  APE_TOKEN=$(APE_TOKEN) APE_MINT_PRICE=$(APE_MINT_PRICE) ETH_MINT_PRICE=$(ETH_MINT_PRICE) \
+	  WHITELIST_MINT_OPEN=$(WHITELIST_MINT_OPEN) WHITELIST_MINT_CAP=$(WHITELIST_MINT_CAP) \
 	  MINT_TREASURY=$(or $(MINT_TREASURY),$(SENDER)) \
 	  SENDER=$(SENDER) \
 	  forge script script/DeployCollection.s.sol \

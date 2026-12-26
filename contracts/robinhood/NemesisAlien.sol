@@ -98,6 +98,18 @@ contract NemesisAlien is ERC721A, Ownable2Step, ERC2981, ICreatorToken, NemesisI
 
     mapping(address => uint256) public openMinted;
 
+    // ---- Premint whitelist ----
+    // The burn-GEM registry lives on ApeChain; there is no cross-chain message for it. The owner
+    // mirrors its address list here (addWhitelist(address[])) by hand.
+    /// @notice Addresses allowed to use mintWhitelist.
+    mapping(address => bool) public whitelisted;
+    /// @notice How many Aliens a whitelisted address already minted in the premint.
+    mapping(address => uint256) public whitelistMinted;
+    /// @notice Per-address premint allowance.
+    uint256 public whitelistMintCap = 1;
+    /// @notice Premint switch.
+    bool public whitelistMintOpen;
+
     /// @notice ERC-20 accepted by mintWithApe (the ApeCoin on Robinhood) and its price per Alien.
     ///         A zero price or a zero token disables the paid mint.
     IERC20 public apeToken;
@@ -178,6 +190,10 @@ contract NemesisAlien is ERC721A, Ownable2Step, ERC2981, ICreatorToken, NemesisI
     event RendererSealed();
     event TraitRootCommitted(bytes32 root);
     event OpenMintSet(bool enabled);
+    event WhitelistUpdated(address indexed account, bool allowed);
+    event WhitelistMintOpenSet(bool enabled);
+    event WhitelistMintCapSet(uint256 cap);
+    event MintedWhitelist(address indexed to, uint256 qty);
     event ApeMintSet(address indexed token, uint256 price, address indexed treasury);
     event MintedWithApe(address indexed to, uint256 qty, uint256 paid);
     event EthMintSet(uint256 price, address indexed treasury);
@@ -207,6 +223,9 @@ contract NemesisAlien is ERC721A, Ownable2Step, ERC2981, ICreatorToken, NemesisI
     error MintAlreadyStarted();
     error OpenMintCapExceeded(address to, uint256 cap);
     error ApeMintClosed();
+    error WhitelistMintClosed();
+    error NotWhitelisted(address account);
+    error WhitelistCapExceeded(address to, uint256 cap);
     error EthMintClosed();
     error WrongValue(uint256 expected, uint256 got);
     error CategoryLocked(uint8 categoryId);
@@ -330,6 +349,57 @@ contract NemesisAlien is ERC721A, Ownable2Step, ERC2981, ICreatorToken, NemesisI
         apeMintPrice = price;
         mintTreasury = treasury_;
         emit ApeMintSet(token, price, treasury_);
+    }
+
+    // ---------------------------------------------------------------------
+    // Premint whitelist
+    // ---------------------------------------------------------------------
+
+    /**
+     * @notice Add addresses to the premint whitelist.
+     * @dev The array form is deliberate: the ApeChain burn-GEM registry produces a list of
+     *      addresses and the owner copies it here. No LayerZero, no proof.
+     */
+    function addWhitelist(address[] calldata accounts) external onlyOwner {
+        for (uint256 i = 0; i < accounts.length; ++i) {
+            if (accounts[i] == address(0)) revert ZeroAddress();
+            whitelisted[accounts[i]] = true;
+            emit WhitelistUpdated(accounts[i], true);
+        }
+    }
+
+    function removeWhitelist(address[] calldata accounts) external onlyOwner {
+        for (uint256 i = 0; i < accounts.length; ++i) {
+            whitelisted[accounts[i]] = false;
+            emit WhitelistUpdated(accounts[i], false);
+        }
+    }
+
+    function setWhitelistMintOpen(bool enabled) external onlyOwner {
+        whitelistMintOpen = enabled;
+        emit WhitelistMintOpenSet(enabled);
+    }
+
+    function setWhitelistMintCap(uint256 cap) external onlyOwner {
+        whitelistMintCap = cap;
+        emit WhitelistMintCapSet(cap);
+    }
+
+    /**
+     * @notice Premint: a whitelisted address mints up to `whitelistMintCap` Aliens. Free — the
+     *         price of the list was the GEM burned on ApeChain. This side only checks the list.
+     */
+    function mintWhitelist(uint256 qty) external nonReentrant {
+        if (!whitelistMintOpen) revert WhitelistMintClosed();
+        if (!whitelisted[msg.sender]) revert NotWhitelisted(msg.sender);
+        if (qty == 0) revert EmptyBatch();
+        if (qty > MAX_BATCH) revert BatchTooLarge();
+        if (whitelistMinted[msg.sender] + qty > whitelistMintCap) revert WhitelistCapExceeded(msg.sender, whitelistMintCap);
+        if (_totalMinted() + qty > maxSupply) revert MaxSupplyExceeded();
+
+        whitelistMinted[msg.sender] += qty;
+        _mint(msg.sender, qty);
+        emit MintedWhitelist(msg.sender, qty);
     }
 
     /// @notice Open minting to anyone, capped per address. Testnet and public drops only.

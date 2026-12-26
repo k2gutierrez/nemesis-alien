@@ -110,6 +110,11 @@ contract DeployCollection is Deployment {
 
         bytes32 root = _commitDemoRoot(alien);
 
+        // Premint whitelist phase. The list itself is filled later (registry mirror, address[]).
+        if (vm.envOr("WHITELIST_MINT_OPEN", false)) alien.setWhitelistMintOpen(true);
+        uint256 wlCap = vm.envOr("WHITELIST_MINT_CAP", uint256(0));
+        if (wlCap != 0) alien.setWhitelistMintCap(wlCap);
+
         // Test builds let anyone mint, so testers do not need the deployer key.
         if (vm.envOr("OPEN_MINT", false)) {
             alien.setOpenMint(true);
