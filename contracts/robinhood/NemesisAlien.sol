@@ -6,6 +6,9 @@ import { Ownable2Step, Ownable } from "@openzeppelin/contracts/access/Ownable2St
 import { ERC2981 } from "@openzeppelin/contracts/token/common/ERC2981.sol";
 import { ECDSA } from "@openzeppelin/contracts/utils/cryptography/ECDSA.sol";
 import { MessageHashUtils } from "@openzeppelin/contracts/utils/cryptography/MessageHashUtils.sol";
+import { IERC20 } from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+import { SafeERC20 } from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
+import { ReentrancyGuard } from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 
 import { ITransferValidator, ITransferValidatorAdmin, ICreatorToken } from "../interfaces/ITransferValidator.sol";
 import { IAlienRenderer } from "../interfaces/IAlienRenderer.sol";
@@ -39,8 +42,9 @@ interface IMissionReceiverLike {
  *      Traits live in AlienData, not here. This contract owns the merkle commitment, the
  *      reactor counters, and permissioning; AlienData owns storage and rendering.
  */
-contract NemesisAlien is ERC721A, Ownable2Step, ERC2981, ICreatorToken, NemesisInventory {
+contract NemesisAlien is ERC721A, Ownable2Step, ERC2981, ICreatorToken, NemesisInventory, ReentrancyGuard {
     using MissionTypes for uint256;
+    using SafeERC20 for IERC20;
 
     // ---------------------------------------------------------------------
     // Modules — swappable until sealed
@@ -93,6 +97,12 @@ contract NemesisAlien is ERC721A, Ownable2Step, ERC2981, ICreatorToken, NemesisI
     uint256 public openMintCap = 1;
 
     mapping(address => uint256) public openMinted;
+
+    /// @notice ERC-20 accepted by mintWithApe (the ApeCoin on Robinhood) and its price per Alien.
+    ///         A zero price or a zero token disables the paid mint.
+    IERC20 public apeToken;
+    uint256 public apeMintPrice;
+    address public mintTreasury;
 
     // ---------------------------------------------------------------------
     // Sealed trait commitment
@@ -165,6 +175,8 @@ contract NemesisAlien is ERC721A, Ownable2Step, ERC2981, ICreatorToken, NemesisI
     event RendererSealed();
     event TraitRootCommitted(bytes32 root);
     event OpenMintSet(bool enabled);
+    event ApeMintSet(address indexed token, uint256 price, address indexed treasury);
+    event MintedWithApe(address indexed to, uint256 qty, uint256 paid);
     event EconomicsUpdated(uint256 gemPerEnergy, uint256 awakened, uint256 evolved, uint256 unlockThreshold);
     event TraitRootSealed();
     event MissionReceiverUpdated(address indexed oldReceiver, address indexed newReceiver);
@@ -189,6 +201,7 @@ contract NemesisAlien is ERC721A, Ownable2Step, ERC2981, ICreatorToken, NemesisI
     error InvalidProof();
     error MintAlreadyStarted();
     error OpenMintCapExceeded(address to, uint256 cap);
+    error ApeMintClosed();
     error CategoryLocked(uint8 categoryId);
     error AttestationExpired();
     error AttestationUsed();
@@ -254,6 +267,33 @@ contract NemesisAlien is ERC721A, Ownable2Step, ERC2981, ICreatorToken, NemesisI
         if (openMinted[to] + qty > openMintCap) revert OpenMintCapExceeded(to, openMintCap);
         openMinted[to] += qty;
         _guardedMint(to, qty);
+    }
+
+    /**
+     * @notice Mint Aliens paying in the APE ERC-20 on Robinhood.
+     * @dev Public, supply-bound paid path: no allowlist, no per-address cap. Price is per Alien
+     *      and is paid straight to `mintTreasury`. `setApeMint(..., price = 0)` closes it.
+     *      Unlike batchMint this does not consume the free-mint allowance.
+     */
+    function mintWithApe(uint256 qty) external nonReentrant {
+        if (apeMintPrice == 0 || address(apeToken) == address(0)) revert ApeMintClosed();
+        if (qty == 0) revert EmptyBatch();
+        if (qty > MAX_BATCH) revert BatchTooLarge();
+        if (_totalMinted() + qty > maxSupply) revert MaxSupplyExceeded();
+
+        uint256 cost = qty * apeMintPrice;
+        apeToken.safeTransferFrom(msg.sender, mintTreasury, cost);
+        _mint(msg.sender, qty);
+        emit MintedWithApe(msg.sender, qty, cost);
+    }
+
+    /// @notice Configure the APE ERC-20 paid mint. price 0 disables it. treasury defaults to owner.
+    function setApeMint(address token, uint256 price, address treasury_) external onlyOwner {
+        if (treasury_ == address(0)) revert ZeroAddress();
+        apeToken = IERC20(token);
+        apeMintPrice = price;
+        mintTreasury = treasury_;
+        emit ApeMintSet(token, price, treasury_);
     }
 
     /// @notice Open minting to anyone, capped per address. Testnet and public drops only.

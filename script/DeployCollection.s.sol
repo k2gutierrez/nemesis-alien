@@ -92,6 +92,16 @@ contract DeployCollection is Deployment {
             uint256(vm.envOr("UNLOCK_THRESHOLD", uint256(10 ether)))
         );
 
+        // ---- paid mint in the ApeCoin ERC-20 on Robinhood ----
+        address apeToken = vm.envOr("APE_TOKEN", address(0));
+        if (apeToken != address(0)) {
+            alien.setApeMint(
+                apeToken,
+                uint256(vm.envOr("APE_MINT_PRICE", uint256(0))),
+                vm.envOr("MINT_TREASURY", deployer)
+            );
+        }
+
         _seedArt(data, SEED_SUPPLY);
 
         bytes32 root = _commitDemoRoot(alien);

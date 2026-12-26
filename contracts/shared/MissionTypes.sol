@@ -24,22 +24,18 @@ library MissionTypes {
     // Trait slots
     // ---------------------------------------------------------------------
 
-    // The twelve layers of the Alien Nemesis collection, in the studio's paint order
-    // (background first, accessory last). Slot 1 stays the reactor's Energy: derived, never sealed.
-    uint8 internal constant SLOT_BACKGROUND = 0;
+    // The nine layers of the Alien Nemesis collection. Names match the studio's gallery.
+    uint8 internal constant SLOT_BODY = 0;
     uint8 internal constant SLOT_ENERGY = 1; // derived from the reactor, never sealed
-    uint8 internal constant SLOT_RIDE = 2;
-    uint8 internal constant SLOT_CAPE = 3;
-    uint8 internal constant SLOT_BODY = 4;
-    uint8 internal constant SLOT_MAIN = 5;
-    uint8 internal constant SLOT_CLOTHES = 6;
-    uint8 internal constant SLOT_NECK = 7;
-    uint8 internal constant SLOT_MOUTH = 8;
-    uint8 internal constant SLOT_EYES = 9;
-    uint8 internal constant SLOT_HEAD = 10;
-    uint8 internal constant SLOT_HAT = 11;
-    uint8 internal constant SLOT_ACCESSORY = 12;
-    uint8 internal constant SLOT_COUNT = 13;
+    uint8 internal constant SLOT_CLOTHES = 2;
+    uint8 internal constant SLOT_EYES = 3;
+    uint8 internal constant SLOT_HEAD = 4;
+    uint8 internal constant SLOT_MOUTH = 5;
+    uint8 internal constant SLOT_NECK = 6;
+    uint8 internal constant SLOT_CAPE = 7;
+    uint8 internal constant SLOT_RIDE = 8;
+    uint8 internal constant SLOT_MAIN = 9;
+    uint8 internal constant SLOT_COUNT = 10;
 
     // ---------------------------------------------------------------------
     // Scan categories — the coordination layer
@@ -50,10 +46,7 @@ library MissionTypes {
     uint8 internal constant CAT_GEAR = 2;
     uint8 internal constant CAT_RIDE = 3;
     uint8 internal constant CAT_FRAME = 4;
-    uint8 internal constant CAT_BACKGROUND = 5;
-    uint8 internal constant CAT_HAT = 6;
-    uint8 internal constant CAT_ACCESSORY = 7;
-    uint8 internal constant CAT_COUNT = 8;
+    uint8 internal constant CAT_COUNT = 5;
 
     /// @notice GEM that must accumulate in one category on one Alien before its slots open.
     uint256 internal constant CATEGORY_UNLOCK_THRESHOLD = 100_000 ether;
@@ -192,15 +185,6 @@ library MissionTypes {
         } else if (categoryId == CAT_FRAME) {
             slots = new uint8[](1);
             slots[0] = SLOT_MAIN;
-        } else if (categoryId == CAT_BACKGROUND) {
-            slots = new uint8[](1);
-            slots[0] = SLOT_BACKGROUND;
-        } else if (categoryId == CAT_HAT) {
-            slots = new uint8[](1);
-            slots[0] = SLOT_HAT;
-        } else if (categoryId == CAT_ACCESSORY) {
-            slots = new uint8[](1);
-            slots[0] = SLOT_ACCESSORY;
         } else {
             slots = new uint8[](0);
         }
@@ -212,27 +196,21 @@ library MissionTypes {
         if (slot == SLOT_CLOTHES || slot == SLOT_NECK || slot == SLOT_CAPE) return CAT_GEAR;
         if (slot == SLOT_RIDE) return CAT_RIDE;
         if (slot == SLOT_MAIN) return CAT_FRAME;
-        if (slot == SLOT_BACKGROUND) return CAT_BACKGROUND;
-        if (slot == SLOT_HAT) return CAT_HAT;
-        if (slot == SLOT_ACCESSORY) return CAT_ACCESSORY;
         return CAT_NONE; // SLOT_ENERGY
     }
 
     /// @notice Human-readable trait_type for the metadata JSON.
     function slotName(uint8 slot) internal pure returns (string memory) {
-        if (slot == SLOT_BACKGROUND) return "Background";
-        if (slot == SLOT_ENERGY) return "Energy";
-        if (slot == SLOT_RIDE) return "Ride";
-        if (slot == SLOT_CAPE) return "Cape";
         if (slot == SLOT_BODY) return "Body";
-        if (slot == SLOT_MAIN) return "Main";
+        if (slot == SLOT_ENERGY) return "Energy";
         if (slot == SLOT_CLOTHES) return "Clothes";
-        if (slot == SLOT_NECK) return "Neck";
-        if (slot == SLOT_MOUTH) return "Mouth";
         if (slot == SLOT_EYES) return "Eyes";
         if (slot == SLOT_HEAD) return "Head";
-        if (slot == SLOT_HAT) return "Hat";
-        if (slot == SLOT_ACCESSORY) return "Accessory";
+        if (slot == SLOT_MOUTH) return "Mouth";
+        if (slot == SLOT_NECK) return "Neck";
+        if (slot == SLOT_CAPE) return "Cape";
+        if (slot == SLOT_RIDE) return "Ride";
+        if (slot == SLOT_MAIN) return "Main";
         return "Unknown";
     }
 
@@ -241,9 +219,6 @@ library MissionTypes {
         if (categoryId == CAT_GEAR) return "GEAR";
         if (categoryId == CAT_RIDE) return "RIDE";
         if (categoryId == CAT_FRAME) return "FRAME";
-        if (categoryId == CAT_BACKGROUND) return "BACKGROUND";
-        if (categoryId == CAT_HAT) return "HAT";
-        if (categoryId == CAT_ACCESSORY) return "ACCESSORY";
         return "NONE";
     }
 }

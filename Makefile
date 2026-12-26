@@ -1,4 +1,4 @@
-# SPORE — ApeChain (33139) <-> Robinhood (4663)
+# Alien Nemesis — ApeChain (33139) <-> Robinhood (4663)
 #
 # Every flow lives in a Solidity script. This file only picks one and hands it an account, so the
 # deployment can be read and reviewed in `script/` instead of being assembled by shell.
@@ -19,12 +19,15 @@ RH_ENDPOINT  ?= 0x6f475642a6e85809b1c36fa62763669b1b48dd5b
 RH_EID       ?= 30416
 APE_EID      ?= 30312
 DEPLOY_FILE  ?= deployments/deployment.json
+# ApeCoin (the LayerZero OFT) on Robinhood. The paid mint and the wardrobe price in it.
+APE_TOKEN       ?= 0x8f86a15EC17cb3369d8b3E666dAdBC11daA82b79
+APE_MINT_PRICE  ?= 0
 
 BROADCAST = forge script $(1) --account $(ACCOUNT) --sender $(SENDER) --broadcast --slow
 
 .DEFAULT_GOAL := help
 .PHONY: help build test test-ts table inspect verify status quote env wire \
-        crosschain recover params deploy-mocks deploy-apechain deploy-apechain-native client-art record vault-fund fund-adapter deploy-collection
+        crosschain recover params deploy-mocks deploy-apechain deploy-apechain-native client-art record vault-fund fund-adapter deploy-collection deploy-wardrobe
 
 help: ## list every target
 	@grep -hE '^[a-z-]+:.*##' $(MAKEFILE_LIST) \
@@ -132,9 +135,16 @@ deploy-apechain-native: ## vault + control behind the real ApeChain vRNG adapter
 	  SENDER=$(SENDER) forge script script/DeployApechain.s.sol \
 	  --account $(ACCOUNT) --sender $(SENDER) --rpc-url $(APE_RPC) --broadcast --slow
 
-deploy-collection: ## deploy the collection on Robinhood
+deploy-collection: ## deploy the collection on Robinhood (APE_TOKEN, APE_MINT_PRICE)
 	@LAYERZERO_ENDPOINT=$(RH_ENDPOINT) APECHAIN_EID=$(APE_EID) \
 	  TRAIT_ROOT=$$(cd ../frontend && node scripts/build-trait-table.mjs 12) \
-	  OPEN_MINT=$(or $(OPEN_MINT),true) OPEN_MINT_CAP=$(or $(OPEN_MINT_CAP),2) SENDER=$(SENDER) \
+	  OPEN_MINT=$(or $(OPEN_MINT),true) OPEN_MINT_CAP=$(or $(OPEN_MINT_CAP),2) \
+	  APE_TOKEN=$(APE_TOKEN) APE_MINT_PRICE=$(APE_MINT_PRICE) MINT_TREASURY=$(or $(MINT_TREASURY),$(SENDER)) \
+	  SENDER=$(SENDER) \
 	  forge script script/DeployCollection.s.sol \
+	  --account $(ACCOUNT) --sender $(SENDER) --rpc-url $(RH_RPC) --broadcast --slow
+
+deploy-wardrobe: ## deploy the dynamic-layer wardrobe + renderer v2 and swap the renderer
+	@APE_TOKEN=$(APE_TOKEN) MINT_TREASURY=$(or $(MINT_TREASURY),$(SENDER)) SENDER=$(SENDER) \
+	  forge script script/DeployWardrobe.s.sol \
 	  --account $(ACCOUNT) --sender $(SENDER) --rpc-url $(RH_RPC) --broadcast --slow
