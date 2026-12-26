@@ -10,6 +10,9 @@ deployments/
 !deployments/deployment.example.json
 .env
 lib/
+# script/lib is our own source (the deployment config reader/writer), not a vendored dependency
+!script/lib/
+!script/lib/**
 
 # Shell helpers stay local: the deployment and recovery flows live in Foundry scripts.
 scripts/**/*.sh
