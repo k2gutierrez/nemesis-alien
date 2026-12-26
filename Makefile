@@ -22,6 +22,7 @@ DEPLOY_FILE  ?= deployments/deployment.json
 # ApeCoin (the LayerZero OFT) on Robinhood. The paid mint and the wardrobe price in it.
 APE_TOKEN       ?= 0x8f86a15EC17cb3369d8b3E666dAdBC11daA82b79
 APE_MINT_PRICE  ?= 0
+ETH_MINT_PRICE  ?= 0
 
 BROADCAST = forge script $(1) --account $(ACCOUNT) --sender $(SENDER) --broadcast --slow
 
@@ -139,7 +140,8 @@ deploy-collection: ## deploy the collection on Robinhood (APE_TOKEN, APE_MINT_PR
 	@LAYERZERO_ENDPOINT=$(RH_ENDPOINT) APECHAIN_EID=$(APE_EID) \
 	  TRAIT_ROOT=$$(cd ../frontend && node scripts/build-trait-table.mjs 12) \
 	  OPEN_MINT=$(or $(OPEN_MINT),true) OPEN_MINT_CAP=$(or $(OPEN_MINT_CAP),2) \
-	  APE_TOKEN=$(APE_TOKEN) APE_MINT_PRICE=$(APE_MINT_PRICE) MINT_TREASURY=$(or $(MINT_TREASURY),$(SENDER)) \
+	  APE_TOKEN=$(APE_TOKEN) APE_MINT_PRICE=$(APE_MINT_PRICE) ETH_MINT_PRICE=$(ETH_MINT_PRICE) \
+	  MINT_TREASURY=$(or $(MINT_TREASURY),$(SENDER)) \
 	  SENDER=$(SENDER) \
 	  forge script script/DeployCollection.s.sol \
 	  --account $(ACCOUNT) --sender $(SENDER) --rpc-url $(RH_RPC) --broadcast --slow

@@ -94,3 +94,52 @@ contract ApeMintTest is BaseTest {
         alien.mintWithApe(0);
     }
 }
+
+contract EthMintTest is BaseTest {
+    uint256 internal constant ETH_PRICE = 0.01 ether;
+
+    function setUp() public override {
+        super.setUp();
+        vm.prank(owner);
+        alien.setEthMint(ETH_PRICE, owner);
+    }
+
+    function test_MintWithEthMintsAndPays() public {
+        vm.deal(alice, 1 ether);
+        vm.prank(alice);
+        alien.mintWithEth{value: 3 * ETH_PRICE}(3);
+
+        assertEq(alien.totalMinted(), 3);
+        assertEq(alien.ownerOf(1), alice);
+        assertEq(owner.balance, 3 * ETH_PRICE);
+    }
+
+    function test_MintWithEthNeedsExactValue() public {
+        vm.deal(alice, 1 ether);
+        vm.prank(alice);
+        vm.expectRevert(abi.encodeWithSelector(NemesisAlien.WrongValue.selector, ETH_PRICE, ETH_PRICE - 1));
+        alien.mintWithEth{value: ETH_PRICE - 1}(1);
+    }
+
+    function test_MintWithEthClosedWhenPriceIsZero() public {
+        vm.prank(owner);
+        alien.setEthMint(0, owner);
+        vm.deal(alice, 1 ether);
+        vm.prank(alice);
+        vm.expectRevert(NemesisAlien.EthMintClosed.selector);
+        alien.mintWithEth{value: ETH_PRICE}(1);
+    }
+
+    function test_MintWithEthRespectsSupplyAndBatch() public {
+        vm.deal(alice, 100 ether);
+        vm.prank(alice);
+        vm.expectRevert(NemesisAlien.BatchTooLarge.selector);
+        alien.mintWithEth{value: 51 * ETH_PRICE}(51);
+    }
+
+    function test_OnlyOwnerConfiguresEthMint() public {
+        vm.prank(alice);
+        vm.expectRevert();
+        alien.setEthMint(1, alice);
+    }
+}

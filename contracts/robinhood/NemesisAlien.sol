@@ -102,6 +102,9 @@ contract NemesisAlien is ERC721A, Ownable2Step, ERC2981, ICreatorToken, NemesisI
     ///         A zero price or a zero token disables the paid mint.
     IERC20 public apeToken;
     uint256 public apeMintPrice;
+    /// @notice Native (ETH on Robinhood) paid mint price per Alien. 0 disables it.
+    uint256 public ethMintPrice;
+    /// @notice Where both paid mints (APE and native) send their money.
     address public mintTreasury;
 
     // ---------------------------------------------------------------------
@@ -177,6 +180,8 @@ contract NemesisAlien is ERC721A, Ownable2Step, ERC2981, ICreatorToken, NemesisI
     event OpenMintSet(bool enabled);
     event ApeMintSet(address indexed token, uint256 price, address indexed treasury);
     event MintedWithApe(address indexed to, uint256 qty, uint256 paid);
+    event EthMintSet(uint256 price, address indexed treasury);
+    event MintedWithEth(address indexed to, uint256 qty, uint256 paid);
     event EconomicsUpdated(uint256 gemPerEnergy, uint256 awakened, uint256 evolved, uint256 unlockThreshold);
     event TraitRootSealed();
     event MissionReceiverUpdated(address indexed oldReceiver, address indexed newReceiver);
@@ -202,6 +207,8 @@ contract NemesisAlien is ERC721A, Ownable2Step, ERC2981, ICreatorToken, NemesisI
     error MintAlreadyStarted();
     error OpenMintCapExceeded(address to, uint256 cap);
     error ApeMintClosed();
+    error EthMintClosed();
+    error WrongValue(uint256 expected, uint256 got);
     error CategoryLocked(uint8 categoryId);
     error AttestationExpired();
     error AttestationUsed();
@@ -285,6 +292,35 @@ contract NemesisAlien is ERC721A, Ownable2Step, ERC2981, ICreatorToken, NemesisI
         apeToken.safeTransferFrom(msg.sender, mintTreasury, cost);
         _mint(msg.sender, qty);
         emit MintedWithApe(msg.sender, qty, cost);
+    }
+
+    /**
+     * @notice Mint Aliens paying with native ETH on Robinhood.
+     * @dev Same rules as mintWithApe: public, supply-bound, max 50 per call, no per-address cap.
+     *      The exact price must be sent: a wrong value reverts instead of keeping the surplus.
+     */
+    function mintWithEth(uint256 qty) external payable nonReentrant {
+        if (ethMintPrice == 0) revert EthMintClosed();
+        if (qty == 0) revert EmptyBatch();
+        if (qty > MAX_BATCH) revert BatchTooLarge();
+        if (_totalMinted() + qty > maxSupply) revert MaxSupplyExceeded();
+
+        uint256 cost = qty * ethMintPrice;
+        if (msg.value != cost) revert WrongValue(cost, msg.value);
+
+        (bool ok, ) = mintTreasury.call{value: cost}("");
+        require(ok, "treasury refused");
+
+        _mint(msg.sender, qty);
+        emit MintedWithEth(msg.sender, qty, cost);
+    }
+
+    /// @notice Configure the native paid mint. price 0 disables it.
+    function setEthMint(uint256 price, address treasury_) external onlyOwner {
+        if (treasury_ == address(0)) revert ZeroAddress();
+        ethMintPrice = price;
+        mintTreasury = treasury_;
+        emit EthMintSet(price, treasury_);
     }
 
     /// @notice Configure the APE ERC-20 paid mint. price 0 disables it. treasury defaults to owner.

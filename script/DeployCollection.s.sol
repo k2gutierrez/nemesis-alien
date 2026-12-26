@@ -101,6 +101,10 @@ contract DeployCollection is Deployment {
                 vm.envOr("MINT_TREASURY", deployer)
             );
         }
+        uint256 ethPrice = vm.envOr("ETH_MINT_PRICE", uint256(0));
+        if (ethPrice != 0) {
+            alien.setEthMint(ethPrice, vm.envOr("MINT_TREASURY", deployer));
+        }
 
         _seedArt(data, SEED_SUPPLY);
 
