@@ -314,7 +314,7 @@ describe("NemesisAlien", () => {
       const after = JSON.parse(
         Buffer.from((await nft.tokenURI(1)).split(",")[1], "base64").toString()
       );
-      expect(after.attributes.find((a: any) => a.trait_type === "Species").value).to.equal(leaf.value);
+      expect(after.attributes.find((a: any) => a.trait_type === "Body").value).to.equal(leaf.value);
     });
 
     it("reverts for a token that does not exist", async () => {
