@@ -26,12 +26,13 @@ ETH_MINT_PRICE  ?= 0
 WHITELIST_MINT_CAP ?= 0
 BURN_AMOUNT ?= 1000ether
 SYNC_BATCH  ?= 200
+ITEMS_FILE  ?= script/data/wardrobe-items.json
 
 BROADCAST = forge script $(1) --account $(ACCOUNT) --sender $(SENDER) --broadcast --slow
 
 .DEFAULT_GOAL := help
 .PHONY: help build test test-ts table inspect verify status quote env wire \
-        crosschain recover params deploy-mocks deploy-apechain deploy-apechain-native client-art record vault-fund fund-adapter deploy-collection deploy-wardrobe deploy-premint sync-whitelist
+        crosschain recover params deploy-mocks deploy-apechain deploy-apechain-native client-art record vault-fund fund-adapter deploy-collection deploy-wardrobe deploy-premint sync-whitelist wardrobe-items
 
 help: ## list every target
 	@grep -hE '^[a-z-]+:.*##' $(MAKEFILE_LIST) \
@@ -148,6 +149,11 @@ deploy-collection: ## deploy the collection on Robinhood (APE_TOKEN, APE_MINT_PR
 	  MINT_TREASURY=$(or $(MINT_TREASURY),$(SENDER)) \
 	  SENDER=$(SENDER) \
 	  forge script script/DeployCollection.s.sol \
+	  --account $(ACCOUNT) --sender $(SENDER) --rpc-url $(RH_RPC) --broadcast --slow
+
+wardrobe-items: ## upsert wardrobe items from script/data/wardrobe-items.json (ITEMS_FILE)
+	@ITEMS_FILE=$(ITEMS_FILE) SENDER=$(SENDER) \
+	  forge script script/SetWardrobeItems.s.sol \
 	  --account $(ACCOUNT) --sender $(SENDER) --rpc-url $(RH_RPC) --broadcast --slow
 
 sync-whitelist: ## copy ApeChain premint members into the Robinhood whitelist (SYNC_BATCH=200)

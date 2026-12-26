@@ -1,0 +1,31 @@
+{
+  "items": [
+    {
+      "layer": 0,
+      "name": "Example backdrop",
+      "uri": "ipfs://REPLACE_WITH_THE_BACKGROUND_IMAGE_CID",
+      "price": "0",
+      "minEnergy": 25,
+      "x": 0, "y": 0, "width": 24, "height": 24,
+      "enabled": true
+    },
+    {
+      "layer": 1,
+      "name": "Example crown",
+      "uri": "ipfs://REPLACE_WITH_THE_HAT_IMAGE_CID",
+      "price": "500000000000000000000",
+      "minEnergy": 0,
+      "x": 0, "y": 0, "width": 24, "height": 24,
+      "enabled": true
+    },
+    {
+      "layer": 2,
+      "name": "Example corner bolt",
+      "uri": "ipfs://REPLACE_WITH_THE_ACCESSORY_IMAGE_CID",
+      "price": "250000000000000000000",
+      "minEnergy": 0,
+      "x": 18, "y": 18, "width": 6, "height": 6,
+      "enabled": true
+    }
+  ]
+}
