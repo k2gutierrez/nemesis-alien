@@ -15,16 +15,18 @@ TRAITS = ROOT.parent / "frontend/src/lib/traits.json"
 OUT = ROOT / "script/data/client-art.json"
 PREVIEW = ROOT / "script/data/client-art-preview.png"
 
-# Back to front, exactly as the client's randomizer stacks them. `main` sits ABOVE the body: it is
-# what frames the character, and drawing it at the back hides it behind the body.
-# Their full list also has background, hat and accessory; only these nine exist in the studio.
-Z_ORDER = ["background", "ride", "cape", "body", "main", "clothes", "neck", "mouth", "eyes", "head"]
+# Back to front, exactly as the client's randomizer stacks them (`u` in randomizer-*.js).
+Z_ORDER = ["background", "ride", "cape", "body", "main", "clothes", "neck", "mouth", "eyes", "head", "hat", "accessory"]
 
 # what the empty canvas becomes; the contract has no alpha, so transparency is flattened
 BACKGROUND = (0x0B, 0x0E, 0x14)
 
 # which sealed slot each layer belongs to, so the art follows the trait table
-LAYER_SLOT = {"body": 0, "clothes": 2, "eyes": 3, "head": 4, "mouth": 5, "neck": 6, "cape": 7, "ride": 8, "main": 9}
+LAYER_SLOT = {
+    "background": 0, "ride": 2, "cape": 3, "body": 4, "main": 5,
+    "clothes": 6, "neck": 7, "mouth": 8, "eyes": 9, "head": 10,
+    "hat": 11, "accessory": 12,
+}
 
 
 def parse_color(value: str):
