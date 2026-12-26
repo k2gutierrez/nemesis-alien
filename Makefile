@@ -24,12 +24,13 @@ APE_TOKEN       ?= 0x8f86a15EC17cb3369d8b3E666dAdBC11daA82b79
 APE_MINT_PRICE  ?= 0
 ETH_MINT_PRICE  ?= 0
 WHITELIST_MINT_CAP ?= 0
+BURN_AMOUNT ?= 1000ether
 
 BROADCAST = forge script $(1) --account $(ACCOUNT) --sender $(SENDER) --broadcast --slow
 
 .DEFAULT_GOAL := help
 .PHONY: help build test test-ts table inspect verify status quote env wire \
-        crosschain recover params deploy-mocks deploy-apechain deploy-apechain-native client-art record vault-fund fund-adapter deploy-collection deploy-wardrobe
+        crosschain recover params deploy-mocks deploy-apechain deploy-apechain-native client-art record vault-fund fund-adapter deploy-collection deploy-wardrobe deploy-premint
 
 help: ## list every target
 	@grep -hE '^[a-z-]+:.*##' $(MAKEFILE_LIST) \
@@ -147,6 +148,11 @@ deploy-collection: ## deploy the collection on Robinhood (APE_TOKEN, APE_MINT_PR
 	  SENDER=$(SENDER) \
 	  forge script script/DeployCollection.s.sol \
 	  --account $(ACCOUNT) --sender $(SENDER) --rpc-url $(RH_RPC) --broadcast --slow
+
+deploy-premint: ## ApeChain premint registry: burn GEM -> address list (BURN_AMOUNT=1000ether)
+	@BURN_AMOUNT=$(BURN_AMOUNT) OPEN_REGISTRY=$(or $(OPEN_REGISTRY),false) SENDER=$(SENDER) \
+	  forge script script/DeployPremintRegistry.s.sol \
+	  --account $(ACCOUNT) --sender $(SENDER) --rpc-url $(APE_RPC) --broadcast --slow
 
 deploy-wardrobe: ## deploy the dynamic-layer wardrobe + renderer v2 and swap the renderer
 	@APE_TOKEN=$(APE_TOKEN) MINT_TREASURY=$(or $(MINT_TREASURY),$(SENDER)) SENDER=$(SENDER) \
