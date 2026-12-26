@@ -25,12 +25,13 @@ APE_MINT_PRICE  ?= 0
 ETH_MINT_PRICE  ?= 0
 WHITELIST_MINT_CAP ?= 0
 BURN_AMOUNT ?= 1000ether
+SYNC_BATCH  ?= 200
 
 BROADCAST = forge script $(1) --account $(ACCOUNT) --sender $(SENDER) --broadcast --slow
 
 .DEFAULT_GOAL := help
 .PHONY: help build test test-ts table inspect verify status quote env wire \
-        crosschain recover params deploy-mocks deploy-apechain deploy-apechain-native client-art record vault-fund fund-adapter deploy-collection deploy-wardrobe deploy-premint
+        crosschain recover params deploy-mocks deploy-apechain deploy-apechain-native client-art record vault-fund fund-adapter deploy-collection deploy-wardrobe deploy-premint sync-whitelist
 
 help: ## list every target
 	@grep -hE '^[a-z-]+:.*##' $(MAKEFILE_LIST) \
@@ -147,6 +148,11 @@ deploy-collection: ## deploy the collection on Robinhood (APE_TOKEN, APE_MINT_PR
 	  MINT_TREASURY=$(or $(MINT_TREASURY),$(SENDER)) \
 	  SENDER=$(SENDER) \
 	  forge script script/DeployCollection.s.sol \
+	  --account $(ACCOUNT) --sender $(SENDER) --rpc-url $(RH_RPC) --broadcast --slow
+
+sync-whitelist: ## copy ApeChain premint members into the Robinhood whitelist (SYNC_BATCH=200)
+	@SYNC_BATCH=$(SYNC_BATCH) SENDER=$(SENDER) \
+	  forge script script/SyncWhitelist.s.sol \
 	  --account $(ACCOUNT) --sender $(SENDER) --rpc-url $(RH_RPC) --broadcast --slow
 
 deploy-premint: ## ApeChain premint registry: burn GEM -> address list (BURN_AMOUNT=1000ether)

@@ -112,3 +112,28 @@ contract WhitelistTest is BaseTest {
         assertEq(alien.openMinted(alice), 0, "the open-mint allowance is separate");
     }
 }
+
+// Appended: batch shape used by the ApeChain -> Robinhood sync.
+contract WhitelistBatchTest is BaseTest {
+    function test_AddWhitelistBatch() public {
+        address[] memory a = new address[](2);
+        a[0] = alice;
+        a[1] = bob;
+        vm.prank(owner);
+        alien.addWhitelist(a);
+        assertTrue(alien.whitelisted(alice));
+        assertTrue(alien.whitelisted(bob));
+    }
+
+    function test_RemoveWhitelistBatch() public {
+        address[] memory a = new address[](2);
+        a[0] = alice;
+        a[1] = bob;
+        vm.startPrank(owner);
+        alien.addWhitelist(a);
+        alien.removeWhitelist(a);
+        vm.stopPrank();
+        assertFalse(alien.whitelisted(alice));
+        assertFalse(alien.whitelisted(bob));
+    }
+}
