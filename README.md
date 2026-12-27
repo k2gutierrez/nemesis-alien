@@ -56,3 +56,8 @@ make vault-fund VAULT_ORE=1000ether
 - Mint paths: free open mint (`openMint` + `openMintCap`), free whitelist mint, paid in the
   ApeCoin ERC-20 (`mintWithApe`) or native ETH (`mintWithEth`). A price of 0 closes the path.
 - GEM has no burn function on ApeChain, so a burn is a transfer to an immutable sink.
+
+## Frontend handoff
+
+See [docs/AI-FRONTEND-HANDBOOK.pdf](docs/AI-FRONTEND-HANDBOOK.pdf) — a self-contained guide for the
+engineer or AI building the frontend: chains, addresses, contract API, flows, status codes and caveats.

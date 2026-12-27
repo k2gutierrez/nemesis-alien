@@ -166,7 +166,7 @@ abstract contract Deployment is Script {
             "NEXT_PUBLIC_MISSION_RECEIVER=", _a(c.rob.receiver), "\n",
             "NEXT_PUBLIC_MISSION_CONTROL=", _a(c.ape.control), "\n",
             "NEXT_PUBLIC_VAULT=", _a(c.ape.vault), "\n",
-            "NEXT_PUBLIC_ORE=", _a(c.ape.ore), "\n",
+            "NEXT_PUBLIC_GEM=", _a(c.ape.ore), "\n",
             "NEXT_PUBLIC_VRNG=", _a(c.ape.vrng), "\n",
             "NEXT_PUBLIC_VRNG_KIND=", c.ape.vrngKind, "\n",
             "NEXT_PUBLIC_BURN_SINK=", _a(c.ape.sink), "\n",
