@@ -64,8 +64,8 @@ contract Record is Deployment {
 
         if (sawControl) {
             c.ape.chainId = chainId;
-            c.ape.eid = uint32(vm.envOr("APE_EID", uint256(30312)));
-            c.ape.endpoint = vm.envAddress("LAYERZERO_ENDPOINT");
+            c.ape.selector = uint64(vm.envOr("APE_SELECTOR", uint256(14894068710063348487)));
+            c.ape.router = vm.envAddress("CCIP_ROUTER");
             c.ape.ore = c.ape.ore == address(0) ? vm.envAddress("GEM_ADDRESS") : c.ape.ore;
             c.ape.sink = vm.envOr("BURN_SINK", address(0x000000000000000000000000000000000000dEaD));
             c.ape.rpc = vm.envOr("APE_RPC", c.ape.rpc);
@@ -74,8 +74,8 @@ contract Record is Deployment {
         }
         if (sawAlien) {
             c.rob.chainId = chainId;
-            c.rob.eid = uint32(vm.envOr("RH_EID", uint256(30416)));
-            c.rob.endpoint = vm.envAddress("LAYERZERO_ENDPOINT");
+            c.rob.selector = uint64(vm.envOr("RH_SELECTOR", uint256(6180753054346818345)));
+            c.rob.router = vm.envOr("RH_CCIP_ROUTER", vm.envAddress("CCIP_ROUTER"));
             c.rob.rpc = vm.envOr("RH_RPC", c.rob.rpc);
         }
         c.deployer = vm.envOr("SENDER", c.deployer);

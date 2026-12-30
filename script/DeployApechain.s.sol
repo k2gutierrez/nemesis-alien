@@ -20,8 +20,8 @@ import {MissionTypes} from "../src/shared/MissionTypes.sol";
  *
  *      Required environment:
  *        ACCOUNT               foundry keystore account, passed with --account
- *        LAYERZERO_ENDPOINT    EndpointV2 on ApeChain
- *        ROBINHOOD_EID         Robinhood Chain endpoint id (uint32, NOT the chainId)
+ *        CCIP_ROUTER           Chainlink CCIP router on ApeChain
+ *        ROBINHOOD_SELECTOR    CCIP chain selector of Robinhood (uint64, NOT the chainId)
  *        GEM_ADDRESS           the ERC-20 that gets burned
  *        PNINE_ADDRESS         the ERC-721 that gates activation
  *        VRNG_ADDRESS          Proof of Play vRNG consumer entry point
@@ -38,8 +38,9 @@ contract DeployApechain is Deployment {
         // Reading msg.sender here would return Foundry's default sender, not the keystore account.
         address deployer = vm.envAddress("SENDER");
 
-        address endpoint = vm.envAddress("LAYERZERO_ENDPOINT");
-        uint32 robinhoodEid = uint32(vm.envUint("ROBINHOOD_EID"));
+        address router = vm.envAddress("CCIP_ROUTER");
+        uint64 robinhoodSelector = uint64(vm.envUint("ROBINHOOD_SELECTOR"));
+        address robinhoodReceiver = vm.envOr("ROBINHOOD_RECEIVER", address(0));
         // The ore token is usually already deployed and recorded; only a first run has to pass it.
         address gem = vm.envOr("GEM_ADDRESS", address(0));
         if (gem == address(0) && vm.exists(_path())) {
@@ -63,8 +64,9 @@ contract DeployApechain is Deployment {
         }
 
         RedemptionVault vault = new RedemptionVault(gem, owner);
-        MissionControl control =
-            new MissionControl(endpoint, owner, robinhoodEid, gem, pnine, vrng, address(vault), burnSink);
+        MissionControl control = new MissionControl(
+            router, owner, robinhoodSelector, robinhoodReceiver, gem, pnine, vrng, address(vault), burnSink
+        );
 
         // The vault trusts exactly one controller.
         vault.setMissionControl(address(control));
@@ -93,8 +95,8 @@ contract DeployApechain is Deployment {
         console2.log("=== ApeChain deployment ===");
         console2.log("deployer        ", deployer);
         console2.log("owner           ", owner);
-        console2.log("endpoint        ", endpoint);
-        console2.log("robinhood eid   ", robinhoodEid);
+        console2.log("CCIP router     ", router);
+        console2.log("RH selector     ", robinhoodSelector);
         console2.log("GEM             ", gem);
         console2.log("PNINE           ", pnine);
         console2.log("vRNG            ", vrng);
@@ -114,9 +116,9 @@ contract DeployApechain is Deployment {
         console2.log("Still to do after this:");
         console2.log("  0. fund the burn sink only if it is a contract that must forward the GEM");
         console2.log("  1. fund the vault: approve + vault.fund(amount)");
-        console2.log("  2. control.setRobinhoodPeer(<MissionReceiver on Robinhood>)");
-        console2.log("  3. on Robinhood: receiver.setApechainPeer(<MissionControl>)");
-        console2.log("  4. configure DVN/ULN for the 30312 <-> 30416 path");
+        console2.log("  2. control.setRobinhoodReceiver(<MissionReceiver on Robinhood>)");
+        console2.log("  3. control.setDefaultRoute(CCIP) / setCcipEnabled(true)");
+        console2.log("  4. on Robinhood: receiver.setApechainControl(<MissionControl>)");
         console2.log("  5. register this contract as a vRNG consumer");
 
         console2.log("");

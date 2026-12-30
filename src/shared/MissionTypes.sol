@@ -135,7 +135,7 @@ library MissionTypes {
         return abi.encode(o);
     }
 
-    function decodeMission(bytes calldata data) internal pure returns (MissionOrder memory) {
+    function decodeMission(bytes memory data) internal pure returns (MissionOrder memory) {
         return abi.decode(data, (MissionOrder));
     }
 
@@ -143,8 +143,20 @@ library MissionTypes {
         return abi.encode(o);
     }
 
-    function decodeRedemption(bytes calldata data) internal pure returns (RedemptionOrder memory) {
+    function decodeRedemption(bytes memory data) internal pure returns (RedemptionOrder memory) {
         return abi.decode(data, (RedemptionOrder));
+    }
+
+    /// @notice Transport-independent message id for a mission payload.
+    /// @dev The payload carries a per-burner monotonic `srcNonce`, so the id is unique. Being derived
+    ///      from the payload (not from the transport) lets the relayer and CCIP share the same id.
+    function missionMessageId(bytes memory payload) internal pure returns (bytes32) {
+        return keccak256(abi.encode("MISSION", payload));
+    }
+
+    /// @notice Transport-independent message id for a redemption payload.
+    function redemptionMessageId(bytes memory payload) internal pure returns (bytes32) {
+        return keccak256(abi.encode("REDEMPTION", payload));
     }
 
     // ---------------------------------------------------------------------

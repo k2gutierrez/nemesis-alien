@@ -225,7 +225,7 @@ contract NemesisAlienTest is BaseTest {
 
     function test_RedeemBurnsAndDispatches() public {
         _mint(1, alice);
-        endpoint.setNativeFee(0.01 ether);
+        endpoint.setFee(0.01 ether);
         vm.deal(alice, 1 ether);
 
         vm.prank(alice);

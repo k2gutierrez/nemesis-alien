@@ -88,7 +88,7 @@ B([
  "max supply 5,000. Every token draws a 24×24 on-chain pixel sprite as an SVG data URI. Its nine sealed traits are "
  "committed as a merkle root **before the first mint**; they are only revealed by paid scans.",
  "**GEM lives on ApeChain (33139).** GEM is an ERC-20. Burning GEM on ApeChain runs an *activation*: MissionControl "
- "takes the GEM, asks the native vRNG for entropy when the action needs it, and sends a LayerZero v2 message to the "
+ "takes the GEM, asks the native vRNG for entropy when the action needs it, and sends a CCIP (or relayer) message to the "
  "MissionReceiver on Robinhood. The receiver credits the Alien's energy and records (or lets anyone settle) the trait "
  "change.",
  "**Dynamic layers** (Background, Hat, Accessory) are a separate, owner-managed catalogue on Robinhood: AlienWardrobe. "
@@ -96,7 +96,7 @@ B([
  "image and adds the attribute to the metadata.",
  "**Premint** is an owner-managed address whitelist on the collection. An ApeChain registry (PremintRegistry) lets "
  "anyone burn GEM to join its address list; the owner mirrors that list with NemesisAlien.addWhitelist(address[]) — "
- "no LayerZero message is involved in the whitelist path.",
+ "no cross-chain message is involved in the whitelist path.",
  "A RedemptionVault on ApeChain refunds GEM when an Alien is burned on Robinhood through NemesisAlien.redeem()."
 ])
 P("The previous test deployment (still live on chain) used placeholder traits; a fresh deployment with the real Alien "
@@ -106,12 +106,12 @@ P("The previous test deployment (still live on chain) used placeholder traits; a
 H1("2. Chains at a glance")
 TABLE(["", "ApeChain", "Robinhood Chain"], [
  ["chain id", "33139", "4663"],
- ["LayerZero endpoint id (EID)", "30312", "30416"],
+ ["CCIP chain selector", "14894068710063348487", "6180753054346818345"],
  ["RPC (in deployment.json)", "https://apechain.calderachain.xyz/http", "https://rpc.mainnet.chain.robinhood.com"],
  ["what lives here", "GEM, MissionControl, RedemptionVault, vRNG adapter, PremintRegistry", "NemesisAlien, AlienData, renderers, MissionReceiver, NemesisRedeemer, AlienWardrobe"],
  ["explorer", "https://apescan.io", "https://robinhoodchain.blockscout.com"],
 ], widths=[33*mm, 68*mm, 75*mm])
-P("Both chains use the same LayerZero v2 endpoint: `0x6F475642a6e85809B1c36Fa62763669b1b48DD5B`.")
+P("CCIP routers: ApeChain `0xe9c6945281028cb6530d43F998eE539dFE2a9191`, Robinhood `0x06fC836cf9839B1cd891C440A0a45242DA6Ae1c9`. No direct lane exists yet.")
 
 # ---------------------------------------------------------------- 3
 H1("3. Current addresses (previous deployment)")
@@ -162,7 +162,7 @@ TABLE(["Variable", "Meaning"], [
 ], widths=[55*mm, 123*mm], mono_cols={0})
 NOTE("The wardrobe address and ApeCoin ERC-20 address are not yet in the env writer: add NEXT_PUBLIC_WARDROBE and "
      "NEXT_PUBLIC_APE_TOKEN when building the wardrobe / paid-mint UI. The ApeCoin ERC-20 on Robinhood is "
-     "0x8f86a15EC17cb3369d8b3E666dAdBC11daA82b79 (name ApeCoin, symbol APE, 18 decimals, the LayerZero OFT).")
+     "0x8f86a15EC17cb3369d8b3E666dAdBC11daA82b79 (name ApeCoin, symbol APE, 18 decimals).")
 
 # ---------------------------------------------------------------- 5
 H1("5. Contracts at a glance")
@@ -171,7 +171,7 @@ TABLE(["Contract", "Chain", "Role"], [
  ["AlienData", "Robinhood", "Trait-slot storage + 24×24 pixel data + the SVG + the attributes JSON. Its mutator is the collection."],
  ["AlienRenderer (v1)", "Robinhood", "tokenURI for the sealed pixel art only."],
  ["AlienRendererV2", "Robinhood", "tokenURI plus the wardrobe: SVG <image> layers and extra attributes."],
- ["MissionReceiver", "Robinhood", "LayerZero receive. creditBurn, activations, settleIdentify/settleBreach/settleMutation/settleExtraction, dispatchRedemption, bondedTo."],
+ ["MissionReceiver", "Robinhood", "CCIP or relayer receive. creditBurn, activations, settleIdentify/settleBreach/settleMutation/settleExtraction, dispatchRedemption, bondedTo."],
  ["NemesisRedeemer", "Robinhood", "Optional helper: sweep the ERC-6551 inventory then redeem."],
  ["MissionControl", "ApeChain", "quote, params, activate, requestActivation, dispatch, pendingByRequest, quoteDispatch. Burns GEM, calls vRNG, sends missions."],
  ["RedemptionVault", "ApeChain", "reserve(), fund(), release() — pays GEM on a redemption."],
@@ -404,7 +404,7 @@ P("Reads must be pinned to the right chain (viem `chainId` / wagmi's `useReadCon
   "current chain does not decide the read chain. The existing `src/lib/wagmi.ts` defines both chains and a chain "
   "switch helper; switching is done over EIP-1193 (wallet_switchEthereumChain), with chain-add fallback.")
 H2("12.3 Polling")
-P("The external legs are asynchronous: the vRNG callback and the LayerZero delivery can take seconds to minutes. "
+P("The external legs are asynchronous: the vRNG callback and the cross-chain delivery can take seconds to minutes. "
   "The current UI polls every ~4 seconds and shows explicit states: awaiting entropy (pendingByRequest.status 1), "
   "ready to dispatch (2), dispatched (3), delivered (activations.status 1), settled (2).")
 
@@ -443,7 +443,7 @@ B([
  "**Wardrobe catalogue** is empty until the owner runs the items script (`make wardrobe-items` with "
   "script/data/wardrobe-items.json). The wardrobe address appears in deployment.json only after deploy-wardrobe.",
  "**Foundry only.** The Hardhat/TypeScript suite was removed; `forge test` (168 passing) is the gate.",
- "**Costs**: LayerZero activation messages are currently expensive on ApeChain (≈ 18.5 APE native fee at the time "
+ "**Costs**: CCIP fees are quoted live with router.getFee; the relayer route has a flat relayFee. "
   "of testing; quote it fresh). Redemption goes the other way and is cheap (~0.0008 ETH at test time).",
  "Not audited externally. The repo is the source of truth; this PDF describes the code as of the commit above."
 ])
@@ -457,7 +457,7 @@ forge test                       # the gate: 168 passing, 1 skipped
 # deployment order after decisions:
 make deploy-collection APE_MINT_PRICE=5ether ETH_MINT_PRICE=0.01ether WHITELIST_MINT_OPEN=true WHITELIST_MINT_CAP=2
 make record SCRIPT=DeployCollection.s.sol
-make wire                        # LayerZero peers + DVN config for the new receiver
+make transport                   # CCIP counterparties + route flags + relayer
 make deploy-wardrobe             # AlienWardrobe + AlienRendererV2 + setRenderer
 make deploy-premint BURN_AMOUNT=1000ether
 make sync-whitelist              # PremintRegistry members -> Robinhood whitelist

@@ -10,7 +10,7 @@ import { IERC20 } from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import { SafeERC20 } from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
 import { ReentrancyGuard } from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 
-import { ITransferValidator, ITransferValidatorAdmin, ICreatorToken } from "../interfaces/ITransferValidator.sol";
+import { ITransferValidator, ITransferValidatorAdmin, ICreatorToken, ICreatorTokenLegacy } from "../interfaces/ITransferValidator.sol";
 import { IAlienRenderer } from "../interfaces/IAlienRenderer.sol";
 import { IAlienData } from "../interfaces/IAlienData.sol";
 import { MerkleProof } from "@openzeppelin/contracts/utils/cryptography/MerkleProof.sol";
@@ -20,7 +20,7 @@ import { NemesisInventory } from "./NemesisInventory.sol";
 
 interface IMissionReceiverLike {
     function ALIEN() external view returns (address);
-    function APECHAIN_EID() external view returns (uint32);
+    function APECHAIN_CHAIN_SELECTOR() external view returns (uint64);
 }
 
 /**
@@ -718,6 +718,17 @@ contract NemesisAlien is ERC721A, Ownable2Step, ERC2981, ICreatorToken, NemesisI
         return _transferValidator;
     }
 
+    /// @notice The selector a marketplace should simulate for this collection's validation call.
+    /// @dev Limit Break's ERC-721C discovery function. Calls the same 4-arg validateTransfer we
+    ///      invoke in `_beforeTokenTransfers`.
+    function getTransferValidationFunction()
+        external
+        pure
+        returns (bytes4 functionSignature, bool isViewFunction)
+    {
+        return (ITransferValidator.validateTransfer.selector, true);
+    }
+
     /// @notice Point the collection at a validator, or at `address(0)` to disable enforcement.
     /// @dev `address(0)` is a first-class state, not an accident: with no validator set every
     ///      transfer passes, which is the correct default for a chain where the validator stack is
@@ -859,7 +870,7 @@ contract NemesisAlien is ERC721A, Ownable2Step, ERC2981, ICreatorToken, NemesisI
     function setMissionReceiver(address newReceiver) external onlyOwner {
         if (newReceiver.code.length == 0) revert ZeroAddress();
         bool looksRight;
-        try IMissionReceiverLike(newReceiver).APECHAIN_EID() returns (uint32) {
+        try IMissionReceiverLike(newReceiver).APECHAIN_CHAIN_SELECTOR() returns (uint64) {
             looksRight = IMissionReceiverLike(newReceiver).ALIEN() == address(this);
         } catch {
             looksRight = false;
@@ -900,7 +911,7 @@ contract NemesisAlien is ERC721A, Ownable2Step, ERC2981, ICreatorToken, NemesisI
         // token before anyone notices.
         if (newDispatcher.code.length == 0) revert ZeroAddress();
         bool looksRight;
-        try IMissionReceiverLike(newDispatcher).APECHAIN_EID() returns (uint32) {
+        try IMissionReceiverLike(newDispatcher).APECHAIN_CHAIN_SELECTOR() returns (uint64) {
             looksRight = IMissionReceiverLike(newDispatcher).ALIEN() == address(this);
         } catch {
             looksRight = false;
@@ -929,6 +940,8 @@ contract NemesisAlien is ERC721A, Ownable2Step, ERC2981, ICreatorToken, NemesisI
     ) public view virtual override(ERC721A, ERC2981) returns (bool) {
         return
             interfaceId == type(ICreatorToken).interfaceId ||
+            interfaceId == type(ICreatorTokenLegacy).interfaceId ||
+            interfaceId == bytes4(0x098144d4) || // the minimal getTransferValidator id we declared before
             interfaceId == bytes4(0x49064906) || // ERC-4906
             ERC721A.supportsInterface(interfaceId) ||
             ERC2981.supportsInterface(interfaceId);

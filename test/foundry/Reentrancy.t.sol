@@ -6,7 +6,8 @@ import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol
 
 import {MissionControl} from "../../src/apechain/MissionControl.sol";
 import {RedemptionVault} from "../../src/apechain/RedemptionVault.sol";
-import {MockLZRouter, MockVRNG} from "../../src/mocks/CrossChainMocks.sol";
+import {MockCCIPRouter} from "../../src/mocks/MockCCIPRouter.sol";
+import {MockVRNG} from "../../src/mocks/CrossChainMocks.sol";
 import {MissionTypes} from "../../src/shared/MissionTypes.sol";
 
 /**
@@ -64,10 +65,9 @@ contract ReentrantToken {
  * @notice Proves the guard on the controller actually stops a token from calling back into it.
  */
 contract ReentrancyTest is Test {
-    uint32 constant APECHAIN_EID = 30312;
-    uint32 constant ROBINHOOD_EID = 30416;
+    uint64 constant ROBINHOOD_SELECTOR = 6180753054346818345;
 
-    MockLZRouter router;
+    MockCCIPRouter router;
     MockVRNG vrng;
     ReentrantToken token;
     RedemptionVault vault;
@@ -78,7 +78,7 @@ contract ReentrancyTest is Test {
     address burnSink = makeAddr("burnSink");
 
     function setUp() public {
-        router = new MockLZRouter();
+        router = new MockCCIPRouter();
         vrng = new MockVRNG();
         token = new ReentrantToken();
         vault = new RedemptionVault(address(token), owner);
@@ -86,7 +86,8 @@ contract ReentrancyTest is Test {
         control = new MissionControl(
             address(router),
             owner,
-            ROBINHOOD_EID,
+            ROBINHOOD_SELECTOR,
+            address(0), // receiver filled later; these tests never send
             address(token),
             address(0), // no PNINE gate
             address(vrng),

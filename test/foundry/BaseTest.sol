@@ -8,7 +8,7 @@ import {AlienData} from "../../src/robinhood/AlienData.sol";
 import {AlienRenderer} from "../../src/robinhood/AlienRenderer.sol";
 import {MissionReceiver} from "../../src/robinhood/MissionReceiver.sol";
 import {NemesisRedeemer} from "../../src/robinhood/NemesisRedeemer.sol";
-import {MockLZEndpoint} from "../../src/mocks/MockLZEndpoint.sol";
+import {MockCCIPRouter, MockCCIPReceiverSink} from "../../src/mocks/MockCCIPRouter.sol";
 import {MockTransferValidator} from "../../src/mocks/MockTransferValidator.sol";
 import {MockERC20, MockERC721, MockERC1155} from "../../src/mocks/InventoryMocks.sol";
 import {MissionTypes} from "../../src/shared/MissionTypes.sol";
@@ -30,8 +30,9 @@ abstract contract BaseTest is Test {
     address internal constant GUARDIAN = 0x2FE5ccb0d7Ea195FEb87987d3573F9fcCE2b5D57;
     address internal constant MULTICALL_FORWARDER = 0xcA1167915584462449EE5b4Ea51c37fE81eCDCCD;
 
-    uint32 internal constant APECHAIN_EID = 30312;
-    address internal constant APECHAIN_SENDER = address(0xA9E);
+    uint64 internal constant APECHAIN_SELECTOR = 14894068710063348487;
+    uint64 internal constant ROBINHOOD_SELECTOR = 6180753054346818345;
+    address internal apechainControl;
 
     uint256 internal constant MAX_SUPPLY = 5_000;
 
@@ -46,7 +47,7 @@ abstract contract BaseTest is Test {
     AlienRenderer internal renderer;
     MissionReceiver internal receiver;
     NemesisRedeemer internal redeemer;
-    MockLZEndpoint internal endpoint;
+    MockCCIPRouter internal endpoint;
     MockTransferValidator internal validator;
 
     // ---- sealed trait fixture: four leaves for Alien #1 ----
@@ -72,8 +73,9 @@ abstract contract BaseTest is Test {
         data = new AlienData(owner);
         renderer = new AlienRenderer(address(data), "Alien Nemesis");
         validator = new MockTransferValidator();
-        endpoint = new MockLZEndpoint();
-        endpoint.setNativeFee(0); // tests that care about fees set it explicitly
+        endpoint = new MockCCIPRouter();
+        endpoint.setFee(0); // tests that care about fees set it explicitly
+        apechainControl = address(new MockCCIPReceiverSink());
 
         alien = new NemesisAlien(
             owner,
@@ -87,7 +89,7 @@ abstract contract BaseTest is Test {
             bytes32(0)
         );
 
-        receiver = new MissionReceiver(address(endpoint), owner, address(alien), APECHAIN_EID);
+        receiver = new MissionReceiver(address(endpoint), owner, address(alien), APECHAIN_SELECTOR, apechainControl);
         redeemer = new NemesisRedeemer(address(alien));
 
         _buildTree();
@@ -100,7 +102,9 @@ abstract contract BaseTest is Test {
         alien.setRedemptionDispatcher(address(receiver));
         // Redemption must be priced, otherwise `redeem` refuses to burn anything for free.
         alien.setRedemptionPolicy(100 ether, 1 ether);
-        receiver.setApechainPeer(APECHAIN_SENDER);
+        receiver.setDefaultRoute(MissionReceiver.Route.CCIP);
+        receiver.setCcipEnabled(true);
+        endpoint.register(ROBINHOOD_SELECTOR, address(receiver));
         // The Alien is the caller of AlienData, so IT is the mutator -- not the receiver.
         data.setMutator(address(alien));
         alien.commitTraitRoot(root);
@@ -204,12 +208,9 @@ abstract contract BaseTest is Test {
         });
     }
 
-    uint64 internal _guidNonce;
-
-    function _deliver(MissionTypes.MissionOrder memory o) internal returns (bytes32 guid) {
-        guid = keccak256(abi.encode("guid", _guidNonce++));
-        endpoint.deliver(
-            address(receiver), APECHAIN_EID, APECHAIN_SENDER, _guidNonce, guid, MissionTypes.encodeMission(o)
-        );
+    function _deliver(MissionTypes.MissionOrder memory o) internal returns (bytes32 messageId) {
+        bytes memory payload = MissionTypes.encodeMission(o);
+        messageId = MissionTypes.missionMessageId(payload);
+        endpoint.deliver(address(receiver), APECHAIN_SELECTOR, apechainControl, payload);
     }
 }

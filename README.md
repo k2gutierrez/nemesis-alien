@@ -1,7 +1,12 @@
 # Alien Nemesis contracts
 
-Two-chain system, Foundry only. GEM is spent on ApeChain; the Aliens live on Robinhood Chain; a
-LayerZero message currently carries the result between them (the CCIP migration is the next step).
+Two-chain system, Foundry only. GEM is spent on ApeChain; the Aliens live on Robinhood Chain.
+The transport is **Chainlink CCIP direct** (primary) with a **trusted relayer** as the emergency
+route. Both routes share one delivery core and one payload-derived message id.
+
+No CCIP ApeChain↔Robinhood lane exists yet (as of December 2026): `ccipEnabled` is false and
+`defaultRoute = RELAYER` (0) until the lane appears. After it does: `make transport
+DEFAULT_ROUTE=1 CCIP_ENABLED=true RELAYER_ENABLED=false`.
 
 ## Layout
 
@@ -21,7 +26,7 @@ script/data/     the client's layers and the composed 24x24 sprites
 scripts/         compose_client_art.py — client layers to the contract's 24x24 RGB pixels
 docs/            frontend handoff PDF and its generator
 lib/             git submodules: forge-std, openzeppelin-contracts, ERC721A, reference (ERC-6551),
-                 solidity-bytes-utils, LayerZero-v2
+                 solidity-bytes-utils, chainlink-ccip (v2.0.0), chainlink-evm (v2.0.0)
 ```
 
 Dependencies are git submodules (`forge install ...`); imports resolve through `remappings.txt`.
@@ -40,7 +45,7 @@ Addresses live in `deployments/deployment.json` (gitignored; shape in `deploymen
 ```bash
 make deploy-collection APE_MINT_PRICE=5ether ETH_MINT_PRICE=0.01ether
 make record SCRIPT=DeployCollection.s.sol
-make wire                     # LayerZero peers + executor/DVN config, both directions
+make transport                # CCIP counterparties + route flags + relayer, both chains
 make deploy-wardrobe          # dynamic layers + AlienRendererV2, then setRenderer
 make deploy-premint           # ApeChain: burn GEM -> address[]
 make sync-whitelist           # PremintRegistry members -> Robinhood addWhitelist(address[])
@@ -49,6 +54,22 @@ make client-art               # write the client's sprites over the collection
 make vault-fund VAULT_ORE=1000ether
 make env                      # regenerate frontend/.env.local
 ```
+
+### Local anvil (both sides + Chainlink CCIP mock)
+
+```bash
+anvil --chain-id 31337
+make deploy-local             # both MissionControl and MissionReceiver + MockCCIPRouter,
+                              # MockGEM, MockVRNG + Tokenbound bytecode + frontend/.env.local
+cd ../frontend && npm run dev
+```
+
+`MockCCIPRouter` is a local stand-in for the CCIP router: it implements `getFee` / `ccipSend`
+and delivers synchronously to the receiver's `ccipReceive`. The local deploy sets
+`defaultRoute = CCIP`, `ccipEnabled = true`. The legacy frontend signatures (no `route` arg)
+still work: they follow `defaultRoute`.
+
+If port 8545 is busy: `make deploy-local ANVIL_RPC=http://127.0.0.1:8547`.
 
 ## Notes
 

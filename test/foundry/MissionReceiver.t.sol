@@ -11,7 +11,7 @@ import {IAlienData} from "../../src/interfaces/IAlienData.sol";
 contract MissionReceiverTest is BaseTest {
     function setUp() public override {
         super.setUp();
-        endpoint.setNativeFee(0);
+        endpoint.setFee(0);
         // delivery now requires the burner to own the Alien, so the fixture needs one
         _mint(1, alice);
     }
@@ -50,14 +50,7 @@ contract MissionReceiverTest is BaseTest {
             _order(MissionTypes.ACT_FEED, 1, alice, 1_000 ether, MissionTypes.CAT_NONE, 0, MissionTypes.ParamTiming.PreAsk, 0, 1);
 
         vm.expectRevert();
-        endpoint.deliver(
-            address(receiver),
-            APECHAIN_EID,
-            address(0xBAD),
-            1,
-            keccak256("g"),
-            MissionTypes.encodeMission(o)
-        );
+        endpoint.deliver(address(receiver), APECHAIN_SELECTOR, address(0xBAD), MissionTypes.encodeMission(o));
     }
 
     function test_FeedCreditsButOpensNothing() public {

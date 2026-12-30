@@ -7,7 +7,7 @@ import {NemesisAlien} from "../../src/robinhood/NemesisAlien.sol";
 import {AlienData} from "../../src/robinhood/AlienData.sol";
 import {AlienRenderer} from "../../src/robinhood/AlienRenderer.sol";
 import {MockERC721CValidator} from "../../src/mocks/MockERC721CValidator.sol";
-import {ICreatorToken} from "../../src/interfaces/ITransferValidator.sol";
+import {ICreatorToken, ICreatorTokenLegacy} from "../../src/interfaces/ITransferValidator.sol";
 
 /**
  * @title RoyaltyEnforcementTest
@@ -66,6 +66,17 @@ contract RoyaltyEnforcementTest is Test {
 
     function test_DeclaresCreatorTokenInterface() public view {
         assertTrue(alien.supportsInterface(type(ICreatorToken).interfaceId));
+        assertTrue(alien.supportsInterface(type(ICreatorTokenLegacy).interfaceId));
+        // the ids Limit Break's ERC721C advertises (computed, pinned here)
+        assertEq(type(ICreatorToken).interfaceId, bytes4(0xad0d7f6c));
+        assertEq(type(ICreatorTokenLegacy).interfaceId, bytes4(0xa07d229a));
+        assertFalse(alien.supportsInterface(bytes4(0xffffffff)));
+    }
+
+    function test_GetTransferValidationFunction() public view {
+        (bytes4 sig, bool isView) = alien.getTransferValidationFunction();
+        assertEq(sig, bytes4(0xcaee23ea)); // validateTransfer(address,address,address,uint256)
+        assertTrue(isView);
     }
 
     function test_RoyaltyInfoIsErc2981() public view {

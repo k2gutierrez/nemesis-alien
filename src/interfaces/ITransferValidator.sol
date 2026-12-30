@@ -53,9 +53,28 @@ interface ITransferValidatorAdmin {
     function applyListToCollection(address collection, uint120 listId) external;
 }
 
-/// @notice The discovery interface marketplaces use to find a collection's validator.
+/// @notice Limit Break's ICreatorToken — the full discovery interface, byte for byte.
+/// @dev `getTransferValidationFunction` lets a marketplace simulate the transfer validation call
+///      without a transaction; `setTransferValidator` is the owner hook.
 interface ICreatorToken {
     event TransferValidatorUpdated(address oldValidator, address newValidator);
 
     function getTransferValidator() external view returns (address);
+
+    function setTransferValidator(address validator) external;
+
+    function getTransferValidationFunction()
+        external
+        view
+        returns (bytes4 functionSignature, bool isViewFunction);
+}
+
+/// @notice ICreatorTokenLegacy — the same interface without `getTransferValidationFunction`.
+/// @dev ERC-721C also advertises this id. Kept here so `supportsInterface` can report both.
+interface ICreatorTokenLegacy {
+    event TransferValidatorUpdated(address oldValidator, address newValidator);
+
+    function getTransferValidator() external view returns (address);
+
+    function setTransferValidator(address validator) external;
 }

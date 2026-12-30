@@ -23,8 +23,8 @@ import {Script, console2} from "forge-std/Script.sol";
 abstract contract Deployment is Script {
     struct ApeChain {
         uint256 chainId;
-        uint32 eid;
-        address endpoint;
+        uint64 selector;   // CCIP chain selector
+        address router;    // CCIP router
         address control;
         address vault;
         address ore;
@@ -38,8 +38,8 @@ abstract contract Deployment is Script {
 
     struct Robinhood {
         uint256 chainId;
-        uint32 eid;
-        address endpoint;
+        uint64 selector;   // CCIP chain selector
+        address router;    // CCIP router
         address alien;
         address data;
         address renderer;
@@ -92,8 +92,8 @@ abstract contract Deployment is Script {
 
         c.deployer = vm.parseJsonAddress(j, ".deployer");
         c.ape.chainId = vm.parseJsonUint(j, ".apechain.chainId");
-        c.ape.eid = uint32(vm.parseJsonUint(j, ".apechain.eid"));
-        c.ape.endpoint = vm.parseJsonAddress(j, ".apechain.endpoint");
+        c.ape.selector = uint64(vm.parseJsonUint(j, ".apechain.selector"));
+        c.ape.router = vm.parseJsonAddress(j, ".apechain.router");
         c.ape.control = vm.parseJsonAddress(j, ".apechain.control");
         c.ape.vault = vm.parseJsonAddress(j, ".apechain.vault");
         c.ape.ore = vm.parseJsonAddress(j, ".apechain.ore");
@@ -105,8 +105,8 @@ abstract contract Deployment is Script {
         c.ape.rpc = vm.parseJsonString(j, ".apechain.rpc");
 
         c.rob.chainId = vm.parseJsonUint(j, ".robinhood.chainId");
-        c.rob.eid = uint32(vm.parseJsonUint(j, ".robinhood.eid"));
-        c.rob.endpoint = vm.parseJsonAddress(j, ".robinhood.endpoint");
+        c.rob.selector = uint64(vm.parseJsonUint(j, ".robinhood.selector"));
+        c.rob.router = vm.parseJsonAddress(j, ".robinhood.router");
         c.rob.alien = vm.parseJsonAddress(j, ".robinhood.alien");
         c.rob.data = vm.parseJsonAddress(j, ".robinhood.data");
         c.rob.renderer = vm.parseJsonAddress(j, ".robinhood.renderer");
@@ -125,8 +125,8 @@ abstract contract Deployment is Script {
     function save(Config memory c) internal {
         string memory j = string.concat("{\n", '  "deployer": "', vm.toString(c.deployer), '",\n', '  "apechain": {\n');
         j = string.concat(j, '    "chainId": ', vm.toString(c.ape.chainId), ",\n");
-        j = string.concat(j, '    "eid": ', vm.toString(uint256(c.ape.eid)), ",\n");
-        j = string.concat(j, '    "endpoint": "', vm.toString(c.ape.endpoint), '",\n');
+        j = string.concat(j, '    "selector": ', vm.toString(uint256(c.ape.selector)), ",\n");
+        j = string.concat(j, '    "router": "', vm.toString(c.ape.router), '",\n');
         j = string.concat(j, '    "control": "', vm.toString(c.ape.control), '",\n');
         j = string.concat(j, '    "vault": "', vm.toString(c.ape.vault), '",\n');
         j = string.concat(j, '    "ore": "', vm.toString(c.ape.ore), '",\n');
@@ -138,8 +138,8 @@ abstract contract Deployment is Script {
         j = string.concat(j, '    "rpc": "', c.ape.rpc, '"\n', "  },\n");
         j = string.concat(j, '  "robinhood": {\n');
         j = string.concat(j, '    "chainId": ', vm.toString(c.rob.chainId), ",\n");
-        j = string.concat(j, '    "eid": ', vm.toString(uint256(c.rob.eid)), ",\n");
-        j = string.concat(j, '    "endpoint": "', vm.toString(c.rob.endpoint), '",\n');
+        j = string.concat(j, '    "selector": ', vm.toString(uint256(c.rob.selector)), ",\n");
+        j = string.concat(j, '    "router": "', vm.toString(c.rob.router), '",\n');
         j = string.concat(j, '    "alien": "', vm.toString(c.rob.alien), '",\n');
         j = string.concat(j, '    "data": "', vm.toString(c.rob.data), '",\n');
         j = string.concat(j, '    "renderer": "', vm.toString(c.rob.renderer), '",\n');

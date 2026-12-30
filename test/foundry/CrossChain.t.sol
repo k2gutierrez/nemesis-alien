@@ -9,7 +9,8 @@ import {MissionReceiver} from "../../src/robinhood/MissionReceiver.sol";
 import {NemesisAlien} from "../../src/robinhood/NemesisAlien.sol";
 import {AlienData} from "../../src/robinhood/AlienData.sol";
 import {AlienRenderer} from "../../src/robinhood/AlienRenderer.sol";
-import {MockLZRouter, MockGEM, MockPNINE, MockVRNG} from "../../src/mocks/CrossChainMocks.sol";
+import {MockCCIPRouter} from "../../src/mocks/MockCCIPRouter.sol";
+import {MockGEM, MockPNINE, MockVRNG} from "../../src/mocks/CrossChainMocks.sol";
 import {MissionTypes} from "../../src/shared/MissionTypes.sol";
 
 /**
@@ -25,10 +26,10 @@ import {MissionTypes} from "../../src/shared/MissionTypes.sol";
  *      the contracts themselves decide is covered here.
  */
 contract CrossChainTest is Test {
-    uint32 constant APECHAIN_EID = 30312;
-    uint32 constant ROBINHOOD_EID = 30416;
+    uint64 constant APECHAIN_SELECTOR = 14894068710063348487;
+    uint64 constant ROBINHOOD_SELECTOR = 6180753054346818345;
 
-    MockLZRouter router;
+    MockCCIPRouter router;
     MockGEM gem;
     MockPNINE pnine;
     MockVRNG vrng;
@@ -48,7 +49,7 @@ contract CrossChainTest is Test {
     uint8 constant ACT_IDENTIFY = MissionTypes.ACT_IDENTIFY;
 
     function setUp() public {
-        router = new MockLZRouter();
+        router = new MockCCIPRouter();
         gem = new MockGEM();
         pnine = new MockPNINE();
         vrng = new MockVRNG();
@@ -63,11 +64,12 @@ contract CrossChainTest is Test {
             owner, 5_000, owner, 500, address(0), address(0x1000), address(0x2000), address(0x3000), bytes32(0)
         );
 
-        receiver = new MissionReceiver(address(router), owner, address(alien), APECHAIN_EID);
+        receiver = new MissionReceiver(address(router), owner, address(alien), APECHAIN_SELECTOR, address(0));
         control = new MissionControl(
             address(router),
             owner,
-            ROBINHOOD_EID,
+            ROBINHOOD_SELECTOR,
+            address(receiver),
             address(gem),
             address(pnine),
             address(vrng),
@@ -75,8 +77,8 @@ contract CrossChainTest is Test {
             burnSink
         );
 
-        router.register(APECHAIN_EID, address(control));
-        router.register(ROBINHOOD_EID, address(receiver));
+        router.register(APECHAIN_SELECTOR, address(control));
+        router.register(ROBINHOOD_SELECTOR, address(receiver));
 
         vm.startPrank(owner);
         alien.setAlienData(address(data));
@@ -85,8 +87,12 @@ contract CrossChainTest is Test {
         alien.setMinter(owner, true);
         data.setMutator(address(alien));
 
-        receiver.setApechainPeer(address(control));
-        control.setRobinhoodPeer(address(receiver));
+        receiver.setApechainControl(address(control));
+        receiver.setDefaultRoute(MissionReceiver.Route.CCIP);
+        receiver.setCcipEnabled(true);
+        control.setRobinhoodReceiver(address(receiver));
+        control.setDefaultRoute(MissionControl.Route.CCIP);
+        control.setCcipEnabled(true);
         vault.setMissionControl(address(control));
 
         control.setParams(ACT_FEED, 1_000 ether, true);
@@ -176,6 +182,7 @@ contract CrossChainTest is Test {
 
     function test_CallbackOnUnknownRequestIsIgnored() public {
         // Must not revert: by the time a stray callback lands, the GEM is already gone.
+        vm.prank(address(vrng));
         control.randomNumberCallback(999, 1);
     }
 
@@ -199,7 +206,7 @@ contract CrossChainTest is Test {
         );
 
         uint256 before = gem.balanceOf(alice);
-        router.deliver(address(control), ROBINHOOD_EID, address(receiver), payload);
+        router.deliver(address(control), ROBINHOOD_SELECTOR, address(receiver), payload);
 
         assertEq(gem.balanceOf(alice), before + 500 ether);
         assertEq(vault.reserve(), 9_500 ether);
@@ -218,7 +225,7 @@ contract CrossChainTest is Test {
         );
 
         vm.expectRevert(abi.encodeWithSelector(MissionControl.SchemaMismatch.selector, 99));
-        router.deliver(address(control), ROBINHOOD_EID, address(receiver), payload);
+        router.deliver(address(control), ROBINHOOD_SELECTOR, address(receiver), payload);
     }
 
     function test_RedemptionRevertsWhenVaultIsEmpty() public {
@@ -233,7 +240,7 @@ contract CrossChainTest is Test {
         );
 
         vm.expectRevert(abi.encodeWithSelector(RedemptionVault.InsufficientReserve.selector, 0, 1 ether));
-        router.deliver(address(control), ROBINHOOD_EID, address(receiver), payload);
+        router.deliver(address(control), ROBINHOOD_SELECTOR, address(receiver), payload);
     }
 
     function test_OnlyMissionControlReleases() public {

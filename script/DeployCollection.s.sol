@@ -9,7 +9,7 @@ import {AlienData} from "../src/robinhood/AlienData.sol";
 import {AlienRenderer} from "../src/robinhood/AlienRenderer.sol";
 import {MissionReceiver} from "../src/robinhood/MissionReceiver.sol";
 import {NemesisRedeemer} from "../src/robinhood/NemesisRedeemer.sol";
-import {MockLZEndpoint} from "../src/mocks/MockLZEndpoint.sol";
+import {MockCCIPRouter} from "../src/mocks/MockCCIPRouter.sol";
 import {MockERC721CValidator} from "../src/mocks/MockERC721CValidator.sol";
 import {LocalMissionSimulator} from "../src/mocks/LocalMissionSimulator.sol";
 import {MissionTypes} from "../src/shared/MissionTypes.sol";
@@ -39,8 +39,7 @@ contract DeployCollection is Deployment {
     address internal constant ACCOUNT_PROXY = 0x55266d75D1a14E4572138116aF39863Ed6596E7F;
     address internal constant ACCOUNT_IMPL = 0x41C8f39463A868d3A88af00cd0fe7102F30E44eC;
 
-    uint32 internal constant APECHAIN_EID = 30312;
-    address internal constant APECHAIN_SENDER = address(0xA9E);
+    uint64 internal constant APECHAIN_SELECTOR = 14894068710063348487;
 
     uint256 internal constant SEED_SUPPLY = 12;
     uint256 internal constant MAX_SUPPLY = 5_000;
@@ -55,20 +54,20 @@ contract DeployCollection is Deployment {
         AlienData data = new AlienData(deployer);
         AlienRenderer renderer = new AlienRenderer(address(data), "Alien Nemesis");
         MockERC721CValidator validator = new MockERC721CValidator();
-        // On a real network LAYERZERO_ENDPOINT is set and the mock is skipped.
-        address endpointAddr = vm.envOr("LAYERZERO_ENDPOINT", address(0));
-        MockLZEndpoint mockEndpoint;
-        if (endpointAddr == address(0)) {
-            mockEndpoint = new MockLZEndpoint();
-            endpointAddr = address(mockEndpoint);
+        // On a real network RH_CCIP_ROUTER is set and the mock is skipped.
+        address routerAddr = vm.envOr("RH_CCIP_ROUTER", address(0));
+        if (routerAddr == address(0)) {
+            MockCCIPRouter mockRouter = new MockCCIPRouter();
+            routerAddr = address(mockRouter);
         }
 
         NemesisAlien alien = new NemesisAlien(
             deployer, MAX_SUPPLY, deployer, 500, address(validator), REGISTRY, ACCOUNT_PROXY, ACCOUNT_IMPL, bytes32(0)
         );
 
-        uint32 apeEid = uint32(vm.envOr("APECHAIN_EID", uint256(APECHAIN_EID)));
-        MissionReceiver receiver = new MissionReceiver(endpointAddr, deployer, address(alien), apeEid);
+        uint64 apeSelector = uint64(vm.envOr("APECHAIN_SELECTOR", uint256(APECHAIN_SELECTOR)));
+        address apeControl = vm.envOr("APECHAIN_CONTROL", address(0));
+        MissionReceiver receiver = new MissionReceiver(routerAddr, deployer, address(alien), apeSelector, apeControl);
         NemesisRedeemer redeemer = new NemesisRedeemer(address(alien));
         LocalMissionSimulator sim = new LocalMissionSimulator(address(alien));
 
@@ -81,7 +80,6 @@ contract DeployCollection is Deployment {
         bool useSim = vm.envOr("USE_SIMULATOR", false);
         alien.setMissionReceiver(useSim ? address(sim) : address(receiver));
         data.setMutator(address(alien));
-        receiver.setApechainPeer(vm.envOr("APECHAIN_PEER", APECHAIN_SENDER));
 
         // ---- collection identity and cheap economics ----
         alien.setCollectionName("Alien Nemesis", "NEMESIS");
@@ -135,7 +133,7 @@ contract DeployCollection is Deployment {
         console2.log("MissionReceiver ", address(receiver));
         console2.log("NemesisRedeemer ", address(redeemer));
         console2.log("LocalSimulator  ", address(sim));
-        console2.log("Endpoint        ", endpointAddr);
+        console2.log("CCIP Router     ", routerAddr);
         console2.log("");
         console2.log("Trait root      ", vm.toString(root));
         console2.log("Tokens minted   ", SEED_SUPPLY);

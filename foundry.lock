@@ -5,6 +5,21 @@
       "rev": "6f8a82a7b2833ad8b2fc7b54349281143a731fdd"
     }
   },
+  "lib/LayerZero-v2": {
+    "rev": "9c741e7f9790639537b1710a203bcdfd73b0b9ac"
+  },
+  "lib/chainlink-ccip": {
+    "tag": {
+      "name": "contracts-ccip-v2.0.0",
+      "rev": "c2c125c27f056db2e98d21501922b6eff5750f36"
+    }
+  },
+  "lib/chainlink-evm": {
+    "tag": {
+      "name": "contracts-v2.0.0",
+      "rev": "e162754ee3348c8c44a691669f710a06761dd67f"
+    }
+  },
   "lib/forge-std": {
     "tag": {
       "name": "v1.17.0",
