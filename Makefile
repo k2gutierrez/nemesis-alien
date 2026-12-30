@@ -37,6 +37,8 @@ ETH_MINT_PRICE  ?= 0
 WHITELIST_MINT_CAP ?= 0
 # Limit Break transfer validator on Robinhood mainnet. Pass VALIDATOR=0 to deploy the mock instead.
 VALIDATOR ?= 0xA000027A9B2802E1ddf7000061001e5c005A0000
+# Start permissive: level 1 = no constraints. Tighten later (0/3 = operator whitelist).
+TRANSFER_SECURITY_LEVEL ?= 1
 BURN_AMOUNT ?= 1000ether
 SYNC_BATCH  ?= 200
 ITEMS_FILE  ?= script/data/wardrobe-items.json
