@@ -1,8 +1,32 @@
 {
+  "lib/ERC721A": {
+    "tag": {
+      "name": "v4.3.0",
+      "rev": "6f8a82a7b2833ad8b2fc7b54349281143a731fdd"
+    }
+  },
   "lib/forge-std": {
     "tag": {
       "name": "v1.17.0",
       "rev": "f3dae6e6ee381f25eb6a246f7da9b85c91a68219"
+    }
+  },
+  "lib/openzeppelin-contracts": {
+    "tag": {
+      "name": "v5.6.1",
+      "rev": "5fd1781b1454fd1ef8e722282f86f9293cacf256"
+    }
+  },
+  "lib/reference": {
+    "tag": {
+      "name": "v0.3.1",
+      "rev": "43a84573bb47b0df3ab543a20365f4974f56a809"
+    }
+  },
+  "lib/solidity-bytes-utils": {
+    "tag": {
+      "name": "v0.8.4",
+      "rev": "f4413cd6137b78403e3a1156bee6aceab46b46fa"
     }
   }
 }

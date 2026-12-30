@@ -2,7 +2,7 @@
 pragma solidity ^0.8.28;
 
 import {Test, Vm} from "forge-std/Test.sol";
-import {ApeChainVRNGAdapter} from "../../contracts/apechain/ApeChainVRNGAdapter.sol";
+import {ApeChainVRNGAdapter} from "../../src/apechain/ApeChainVRNGAdapter.sol";
 
 interface IAdapterLike {
     function requestRandomNumberWithTraceId(uint256 traceId) external returns (uint256);

@@ -2,13 +2,13 @@
 pragma solidity ^0.8.28;
 
 import {BaseTest} from "./BaseTest.sol";
-import {NemesisAlien} from "../../contracts/robinhood/NemesisAlien.sol";
-import {AlienData} from "../../contracts/robinhood/AlienData.sol";
-import {MissionReceiver} from "../../contracts/robinhood/MissionReceiver.sol";
-import {NemesisInventory} from "../../contracts/robinhood/NemesisInventory.sol";
-import {MockERC20} from "../../contracts/mocks/InventoryMocks.sol";
-import {MissionTypes} from "../../contracts/shared/MissionTypes.sol";
-import {IAlienData} from "../../contracts/interfaces/IAlienData.sol";
+import {NemesisAlien} from "../../src/robinhood/NemesisAlien.sol";
+import {AlienData} from "../../src/robinhood/AlienData.sol";
+import {MissionReceiver} from "../../src/robinhood/MissionReceiver.sol";
+import {NemesisInventory} from "../../src/robinhood/NemesisInventory.sol";
+import {MockERC20} from "../../src/mocks/InventoryMocks.sol";
+import {MissionTypes} from "../../src/shared/MissionTypes.sol";
+import {IAlienData} from "../../src/interfaces/IAlienData.sol";
 import {Strings} from "@openzeppelin/contracts/utils/Strings.sol";
 import {Base64} from "@openzeppelin/contracts/utils/Base64.sol";
 

@@ -2,13 +2,13 @@
 pragma solidity ^0.8.28;
 
 import {BaseTest} from "./BaseTest.sol";
-import {NemesisAlien} from "../../contracts/robinhood/NemesisAlien.sol";
-import {NemesisInventory} from "../../contracts/robinhood/NemesisInventory.sol";
-import {MissionTypes} from "../../contracts/shared/MissionTypes.sol";
+import {NemesisAlien} from "../../src/robinhood/NemesisAlien.sol";
+import {NemesisInventory} from "../../src/robinhood/NemesisInventory.sol";
+import {MissionTypes} from "../../src/shared/MissionTypes.sol";
 import {IERC6551Executable} from "erc6551/interfaces/IERC6551Executable.sol";
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {Base64} from "@openzeppelin/contracts/utils/Base64.sol";
-import {MockERC20} from "../../contracts/mocks/InventoryMocks.sol";
+import {MockERC20} from "../../src/mocks/InventoryMocks.sol";
 
 /**
  * @title FullStackTest

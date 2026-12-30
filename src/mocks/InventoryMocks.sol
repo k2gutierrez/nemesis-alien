@@ -7,11 +7,6 @@ import { ERC1155 } from "@openzeppelin/contracts/token/ERC1155/ERC1155.sol";
 import { IRedemptionDispatcher } from "../interfaces/IRedemptionDispatcher.sol";
 import { MissionTypes } from "../shared/MissionTypes.sol";
 
-// Imported purely so Hardhat emits artifacts for them; the tests attach to live accounts by ABI.
-import { IERC6551Account } from "erc6551/interfaces/IERC6551Account.sol";
-import { IERC6551Registry } from "erc6551/interfaces/IERC6551Registry.sol";
-import { IERC6551Executable } from "erc6551/interfaces/IERC6551Executable.sol";
-
 /// @dev Test fixtures for the ERC-6551 inventory suite. Never deployed to a live network.
 
 contract MockERC20 is ERC20 {

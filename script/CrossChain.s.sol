@@ -3,7 +3,7 @@ pragma solidity ^0.8.28;
 
 import {console2} from "forge-std/Script.sol";
 import {Deployment} from "./lib/Deployment.sol";
-import {MissionTypes} from "../contracts/shared/MissionTypes.sol";
+import {MissionTypes} from "../src/shared/MissionTypes.sol";
 
 interface IOre {
     function allowance(address owner, address spender) external view returns (uint256);

@@ -31,7 +31,7 @@ ITEMS_FILE  ?= script/data/wardrobe-items.json
 BROADCAST = forge script $(1) --account $(ACCOUNT) --sender $(SENDER) --broadcast --slow
 
 .DEFAULT_GOAL := help
-.PHONY: help build test test-ts table inspect verify status quote env wire \
+.PHONY: help build test table inspect verify status quote env wire \
         crosschain recover params deploy-mocks deploy-apechain deploy-apechain-native client-art record vault-fund fund-adapter deploy-collection deploy-wardrobe deploy-premint sync-whitelist wardrobe-items
 
 help: ## list every target
@@ -44,9 +44,6 @@ build: ## compile
 
 test: ## foundry suite
 	@forge test
-
-test-ts: ## legacy hardhat suite
-	@npm test
 
 table: ## regenerate the sealed trait table used by the frontend
 	@cd ../frontend && node scripts/build-trait-table.mjs 12

@@ -3,9 +3,9 @@ pragma solidity ^0.8.28;
 
 import {console2} from "forge-std/Script.sol";
 import {Deployment} from "./lib/Deployment.sol";
-import {AlienWardrobe} from "../contracts/robinhood/AlienWardrobe.sol";
-import {AlienRendererV2} from "../contracts/robinhood/AlienRendererV2.sol";
-import {NemesisAlien} from "../contracts/robinhood/NemesisAlien.sol";
+import {AlienWardrobe} from "../src/robinhood/AlienWardrobe.sol";
+import {AlienRendererV2} from "../src/robinhood/AlienRendererV2.sol";
+import {NemesisAlien} from "../src/robinhood/NemesisAlien.sol";
 
 /**
  * @title DeployWardrobe

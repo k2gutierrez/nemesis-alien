@@ -3,14 +3,14 @@ pragma solidity ^0.8.28;
 
 import {Test} from "forge-std/Test.sol";
 
-import {MissionControl} from "../../contracts/apechain/MissionControl.sol";
-import {RedemptionVault} from "../../contracts/apechain/RedemptionVault.sol";
-import {MissionReceiver} from "../../contracts/robinhood/MissionReceiver.sol";
-import {NemesisAlien} from "../../contracts/robinhood/NemesisAlien.sol";
-import {AlienData} from "../../contracts/robinhood/AlienData.sol";
-import {AlienRenderer} from "../../contracts/robinhood/AlienRenderer.sol";
-import {MockLZRouter, MockGEM, MockPNINE, MockVRNG} from "../../contracts/mocks/CrossChainMocks.sol";
-import {MissionTypes} from "../../contracts/shared/MissionTypes.sol";
+import {MissionControl} from "../../src/apechain/MissionControl.sol";
+import {RedemptionVault} from "../../src/apechain/RedemptionVault.sol";
+import {MissionReceiver} from "../../src/robinhood/MissionReceiver.sol";
+import {NemesisAlien} from "../../src/robinhood/NemesisAlien.sol";
+import {AlienData} from "../../src/robinhood/AlienData.sol";
+import {AlienRenderer} from "../../src/robinhood/AlienRenderer.sol";
+import {MockLZRouter, MockGEM, MockPNINE, MockVRNG} from "../../src/mocks/CrossChainMocks.sol";
+import {MissionTypes} from "../../src/shared/MissionTypes.sol";
 
 /**
  * @title CrossChainTest

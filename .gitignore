@@ -1,19 +1,13 @@
-node_modules/
 out/
-cache/
 cache_foundry/
 broadcast/
-artifacts/
-typechain-types/
 deployments/
 # the shape of the file is documented and versioned; the live addresses are not
 !deployments/deployment.example.json
 .env
+
+# Dependencies are git submodules under lib/.
 lib/
-# script/lib is our own source (the deployment config reader/writer), not a vendored dependency
+# script/lib is our own source (the deployment config reader/writer), not a dependency
 !script/lib/
 !script/lib/**
-
-# Shell helpers stay local: the deployment and recovery flows live in Foundry scripts.
-scripts/**/*.sh
-scripts/*.sh

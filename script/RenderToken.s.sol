@@ -3,7 +3,7 @@ pragma solidity ^0.8.28;
 
 import {Script, console2} from "forge-std/Script.sol";
 
-import {AlienData} from "../contracts/robinhood/AlienData.sol";
+import {AlienData} from "../src/robinhood/AlienData.sol";
 import {Sprites} from "./lib/Sprites.sol";
 
 /**

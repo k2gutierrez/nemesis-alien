@@ -6,7 +6,8 @@ from reportlab.lib import colors
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, Preformatted, PageBreak
 
-OUT = "/Users/k2/Documents/deepseek-harness/nemesis/smart-contracts/docs/AI-FRONTEND-HANDBOOK.pdf"
+import os
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "AI-FRONTEND-HANDBOOK.pdf")
 
 DARK = colors.HexColor("#1F3864")
 GREY = colors.HexColor("#5A5A5A")
@@ -441,8 +442,7 @@ B([
   "deploy env names.",
  "**Wardrobe catalogue** is empty until the owner runs the items script (`make wardrobe-items` with "
   "script/data/wardrobe-items.json). The wardrobe address appears in deployment.json only after deploy-wardrobe.",
- "**Legacy Hardhat test suite is red** (51 failing) — the Foundry suite (164 tests) is the gate. Do not use "
-  "`npm test` in smart-contracts as a signal.",
+ "**Foundry only.** The Hardhat/TypeScript suite was removed; `forge test` (168 passing) is the gate.",
  "**Costs**: LayerZero activation messages are currently expensive on ApeChain (≈ 18.5 APE native fee at the time "
   "of testing; quote it fresh). Redemption goes the other way and is cheap (~0.0008 ETH at test time).",
  "Not audited externally. The repo is the source of truth; this PDF describes the code as of the commit above."
@@ -452,7 +452,7 @@ B([
 H1("15. Command cheat-sheet")
 CODE("""cd smart-contracts
 forge build
-forge test                       # the gate: 164 passing, 1 skipped
+forge test                       # the gate: 168 passing, 1 skipped
 
 # deployment order after decisions:
 make deploy-collection APE_MINT_PRICE=5ether ETH_MINT_PRICE=0.01ether WHITELIST_MINT_OPEN=true WHITELIST_MINT_CAP=2

@@ -2,7 +2,7 @@
 pragma solidity ^0.8.28;
 
 import {Test} from "forge-std/Test.sol";
-import {ApeChainVRNGAdapter} from "../../contracts/apechain/ApeChainVRNGAdapter.sol";
+import {ApeChainVRNGAdapter} from "../../src/apechain/ApeChainVRNGAdapter.sol";
 
 /// @dev Stands in for the native provider: same two calls, same callback shape.
 contract MockNativeVRNG {

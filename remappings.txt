@@ -1,7 +1,7 @@
-@openzeppelin/contracts/=node_modules/@openzeppelin/contracts/
-@layerzerolabs/lz-evm-oapp-v2/contracts/=node_modules/@layerzerolabs/lz-evm-oapp-v2/contracts/
-@layerzerolabs/lz-evm-protocol-v2/contracts/=node_modules/@layerzerolabs/lz-evm-protocol-v2/contracts/
-@layerzerolabs/lz-evm-messagelib-v2/contracts/=node_modules/@layerzerolabs/lz-evm-messagelib-v2/contracts/
-erc721a/=node_modules/erc721a/
-erc6551/=node_modules/erc6551/
-solidity-bytes-utils/=node_modules/solidity-bytes-utils/
+@openzeppelin/contracts/=lib/openzeppelin-contracts/contracts/
+@layerzerolabs/lz-evm-oapp-v2/contracts/=lib/LayerZero-v2/packages/layerzero-v2/evm/oapp/contracts/
+@layerzerolabs/lz-evm-protocol-v2/contracts/=lib/LayerZero-v2/packages/layerzero-v2/evm/protocol/contracts/
+@layerzerolabs/lz-evm-messagelib-v2/contracts/=lib/LayerZero-v2/packages/layerzero-v2/evm/messagelib/contracts/
+erc721a/=lib/ERC721A/
+erc6551/=lib/reference/src/
+solidity-bytes-utils/=lib/solidity-bytes-utils/

@@ -2,8 +2,8 @@
 pragma solidity ^0.8.28;
 
 import {BaseTest} from "./BaseTest.sol";
-import {NemesisAlien} from "../../contracts/robinhood/NemesisAlien.sol";
-import {MockERC20} from "../../contracts/mocks/InventoryMocks.sol";
+import {NemesisAlien} from "../../src/robinhood/NemesisAlien.sol";
+import {MockERC20} from "../../src/mocks/InventoryMocks.sol";
 
 /**
  * @title ApeMintTest

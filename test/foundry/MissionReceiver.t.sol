@@ -2,10 +2,10 @@
 pragma solidity ^0.8.28;
 
 import {BaseTest} from "./BaseTest.sol";
-import {MissionReceiver} from "../../contracts/robinhood/MissionReceiver.sol";
-import {NemesisAlien} from "../../contracts/robinhood/NemesisAlien.sol";
-import {MissionTypes} from "../../contracts/shared/MissionTypes.sol";
-import {IAlienData} from "../../contracts/interfaces/IAlienData.sol";
+import {MissionReceiver} from "../../src/robinhood/MissionReceiver.sol";
+import {NemesisAlien} from "../../src/robinhood/NemesisAlien.sol";
+import {MissionTypes} from "../../src/shared/MissionTypes.sol";
+import {IAlienData} from "../../src/interfaces/IAlienData.sol";
 
 /// @notice The LayerZero lane: inbound credit, activation opening, and settlement.
 contract MissionReceiverTest is BaseTest {

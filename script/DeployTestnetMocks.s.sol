@@ -3,7 +3,7 @@ pragma solidity ^0.8.28;
 
 import {Script, console2} from "forge-std/Script.sol";
 
-import {MockGEM, MockVRNG} from "../contracts/mocks/CrossChainMocks.sol";
+import {MockGEM, MockVRNG} from "../src/mocks/CrossChainMocks.sol";
 
 /**
  * @title DeployTestnetMocks

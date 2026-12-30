@@ -3,8 +3,8 @@ pragma solidity ^0.8.28;
 
 import {Test} from "forge-std/Test.sol";
 
-import {OnchainTraits} from "../../contracts/robinhood/OnchainTraits.sol";
-import {MissionTypes} from "../../contracts/shared/MissionTypes.sol";
+import {OnchainTraits} from "../../src/robinhood/OnchainTraits.sol";
+import {MissionTypes} from "../../src/shared/MissionTypes.sol";
 
 /**
  * @title OnchainTraitsTest

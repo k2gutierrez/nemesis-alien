@@ -2,9 +2,9 @@
 pragma solidity ^0.8.28;
 
 import {Test} from "forge-std/Test.sol";
-import {PremintRegistry} from "../../contracts/apechain/PremintRegistry.sol";
-import {IGEM} from "../../contracts/interfaces/IGEM.sol";
-import {MockGEM} from "../../contracts/mocks/CrossChainMocks.sol";
+import {PremintRegistry} from "../../src/apechain/PremintRegistry.sol";
+import {IGEM} from "../../src/interfaces/IGEM.sol";
+import {MockGEM} from "../../src/mocks/CrossChainMocks.sol";
 
 /**
  * @title PremintRegistryTest

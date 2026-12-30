@@ -2,9 +2,9 @@
 pragma solidity ^0.8.28;
 
 import {BaseTest} from "./BaseTest.sol";
-import {AlienWardrobe} from "../../contracts/robinhood/AlienWardrobe.sol";
-import {AlienRendererV2} from "../../contracts/robinhood/AlienRendererV2.sol";
-import {MockERC20} from "../../contracts/mocks/InventoryMocks.sol";
+import {AlienWardrobe} from "../../src/robinhood/AlienWardrobe.sol";
+import {AlienRendererV2} from "../../src/robinhood/AlienRendererV2.sol";
+import {MockERC20} from "../../src/mocks/InventoryMocks.sol";
 import {Base64} from "@openzeppelin/contracts/utils/Base64.sol";
 
 /**

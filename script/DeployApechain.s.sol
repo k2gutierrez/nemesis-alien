@@ -3,11 +3,11 @@ pragma solidity ^0.8.28;
 
 import {Script, console2} from "forge-std/Script.sol";
 import {Deployment} from "./lib/Deployment.sol";
-import {ApeChainVRNGAdapter} from "../contracts/apechain/ApeChainVRNGAdapter.sol";
+import {ApeChainVRNGAdapter} from "../src/apechain/ApeChainVRNGAdapter.sol";
 
-import {MissionControl} from "../contracts/apechain/MissionControl.sol";
-import {RedemptionVault} from "../contracts/apechain/RedemptionVault.sol";
-import {MissionTypes} from "../contracts/shared/MissionTypes.sol";
+import {MissionControl} from "../src/apechain/MissionControl.sol";
+import {RedemptionVault} from "../src/apechain/RedemptionVault.sol";
+import {MissionTypes} from "../src/shared/MissionTypes.sol";
 
 /**
  * @title DeployApechain

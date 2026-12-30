@@ -4,10 +4,10 @@ pragma solidity ^0.8.28;
 import {Test} from "forge-std/Test.sol";
 import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 
-import {MissionControl} from "../../contracts/apechain/MissionControl.sol";
-import {RedemptionVault} from "../../contracts/apechain/RedemptionVault.sol";
-import {MockLZRouter, MockVRNG} from "../../contracts/mocks/CrossChainMocks.sol";
-import {MissionTypes} from "../../contracts/shared/MissionTypes.sol";
+import {MissionControl} from "../../src/apechain/MissionControl.sol";
+import {RedemptionVault} from "../../src/apechain/RedemptionVault.sol";
+import {MockLZRouter, MockVRNG} from "../../src/mocks/CrossChainMocks.sol";
+import {MissionTypes} from "../../src/shared/MissionTypes.sol";
 
 /**
  * @dev A token that fights back: while handing over the payment it calls the controller again,

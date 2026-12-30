@@ -2,8 +2,8 @@
 pragma solidity ^0.8.28;
 
 import {BaseTest} from "./BaseTest.sol";
-import {NemesisAlien} from "../../contracts/robinhood/NemesisAlien.sol";
-import {LocalMissionSimulator} from "../../contracts/mocks/LocalMissionSimulator.sol";
+import {NemesisAlien} from "../../src/robinhood/NemesisAlien.sol";
+import {LocalMissionSimulator} from "../../src/mocks/LocalMissionSimulator.sol";
 
 /**
  * @notice The collection talks to other contracts by address. A valid contract at the wrong

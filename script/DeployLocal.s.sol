@@ -3,15 +3,15 @@ pragma solidity ^0.8.28;
 
 import {Script, console2} from "forge-std/Script.sol";
 
-import {NemesisAlien} from "../contracts/robinhood/NemesisAlien.sol";
-import {AlienData} from "../contracts/robinhood/AlienData.sol";
-import {AlienRenderer} from "../contracts/robinhood/AlienRenderer.sol";
-import {MissionReceiver} from "../contracts/robinhood/MissionReceiver.sol";
-import {NemesisRedeemer} from "../contracts/robinhood/NemesisRedeemer.sol";
-import {MockLZEndpoint} from "../contracts/mocks/MockLZEndpoint.sol";
-import {MockERC721CValidator} from "../contracts/mocks/MockERC721CValidator.sol";
-import {LocalMissionSimulator} from "../contracts/mocks/LocalMissionSimulator.sol";
-import {MissionTypes} from "../contracts/shared/MissionTypes.sol";
+import {NemesisAlien} from "../src/robinhood/NemesisAlien.sol";
+import {AlienData} from "../src/robinhood/AlienData.sol";
+import {AlienRenderer} from "../src/robinhood/AlienRenderer.sol";
+import {MissionReceiver} from "../src/robinhood/MissionReceiver.sol";
+import {NemesisRedeemer} from "../src/robinhood/NemesisRedeemer.sol";
+import {MockLZEndpoint} from "../src/mocks/MockLZEndpoint.sol";
+import {MockERC721CValidator} from "../src/mocks/MockERC721CValidator.sol";
+import {LocalMissionSimulator} from "../src/mocks/LocalMissionSimulator.sol";
+import {MissionTypes} from "../src/shared/MissionTypes.sol";
 
 /**
  * @title DeployLocal

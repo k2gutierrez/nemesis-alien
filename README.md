@@ -1,12 +1,12 @@
 # Alien Nemesis contracts
 
-Two-chain system. GEM is spent on ApeChain; the Aliens live on Robinhood Chain; a LayerZero
-message carries the result between them.
+Two-chain system, Foundry only. GEM is spent on ApeChain; the Aliens live on Robinhood Chain; a
+LayerZero message currently carries the result between them (the CCIP migration is the next step).
 
 ## Layout
 
 ```
-contracts/
+src/
   apechain/      MissionControl, RedemptionVault, ApeChainVRNGAdapter, PremintRegistry
   robinhood/     NemesisAlien, AlienData, AlienRenderer, AlienRendererV2, AlienWardrobe,
                  MissionReceiver, NemesisRedeemer, OnchainTraits
@@ -14,12 +14,17 @@ contracts/
   interfaces/    IGEM, IPNINE, IRedemptionVault, IOnchainTraits, IAlienWardrobe
   mocks/         local test doubles: router, GEM, vRNG, simulator, ERC721C validator
 test/
-  foundry/       Foundry suites — the gate
-  *.test.ts      legacy Hardhat suite inherited from the original repo (not green)
-script/          one Solidity script per flow; `script/lib/` is the deployment config reader
+  foundry/       the Foundry suite — the gate
+  fixtures/      captured Tokenbound bytecode used by the ERC-6551 tests
+script/          one Solidity script per flow; script/lib/ is the deployment config reader
 script/data/     the client's layers and the composed 24x24 sprites
 scripts/         compose_client_art.py — client layers to the contract's 24x24 RGB pixels
+docs/            frontend handoff PDF and its generator
+lib/             git submodules: forge-std, openzeppelin-contracts, ERC721A, reference (ERC-6551),
+                 solidity-bytes-utils, LayerZero-v2
 ```
+
+Dependencies are git submodules (`forge install ...`); imports resolve through `remappings.txt`.
 
 ## Build and test
 
@@ -39,8 +44,10 @@ make wire                     # LayerZero peers + executor/DVN config, both dire
 make deploy-wardrobe          # dynamic layers + AlienRendererV2, then setRenderer
 make deploy-premint           # ApeChain: burn GEM -> address[]
 make sync-whitelist           # PremintRegistry members -> Robinhood addWhitelist(address[])
+make wardrobe-items           # upsert the wardrobe catalogue from script/data/wardrobe-items.json
 make client-art               # write the client's sprites over the collection
 make vault-fund VAULT_ORE=1000ether
+make env                      # regenerate frontend/.env.local
 ```
 
 ## Notes

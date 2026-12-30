@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.28;
 import {Test} from "forge-std/Test.sol";
-import {MockGEM} from "../../contracts/mocks/CrossChainMocks.sol";
+import {MockGEM} from "../../src/mocks/CrossChainMocks.sol";
 contract ZeroSinkTest is Test {
     function test_TransferToZeroReverts() public {
         MockGEM gem = new MockGEM();

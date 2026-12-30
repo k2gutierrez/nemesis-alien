@@ -3,8 +3,8 @@ pragma solidity ^0.8.28;
 
 import {BaseTest} from "./BaseTest.sol";
 import {SetWardrobeItems} from "../../script/SetWardrobeItems.s.sol";
-import {AlienWardrobe} from "../../contracts/robinhood/AlienWardrobe.sol";
-import {IAlienWardrobe} from "../../contracts/interfaces/IAlienWardrobe.sol";
+import {AlienWardrobe} from "../../src/robinhood/AlienWardrobe.sol";
+import {IAlienWardrobe} from "../../src/interfaces/IAlienWardrobe.sol";
 
 /// @dev Exposes the script's internal parsing/upsert to a test.
 contract ItemsHarness is SetWardrobeItems {

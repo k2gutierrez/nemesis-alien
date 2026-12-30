@@ -3,8 +3,8 @@ pragma solidity ^0.8.28;
 
 import {console2} from "forge-std/Script.sol";
 import {Deployment} from "./lib/Deployment.sol";
-import {AlienWardrobe} from "../contracts/robinhood/AlienWardrobe.sol";
-import {IAlienWardrobe} from "../contracts/interfaces/IAlienWardrobe.sol";
+import {AlienWardrobe} from "../src/robinhood/AlienWardrobe.sol";
+import {IAlienWardrobe} from "../src/interfaces/IAlienWardrobe.sol";
 
 /**
  * @title SetWardrobeItems

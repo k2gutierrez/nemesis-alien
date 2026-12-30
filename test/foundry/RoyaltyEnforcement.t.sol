@@ -3,11 +3,11 @@ pragma solidity ^0.8.28;
 
 import {Test} from "forge-std/Test.sol";
 
-import {NemesisAlien} from "../../contracts/robinhood/NemesisAlien.sol";
-import {AlienData} from "../../contracts/robinhood/AlienData.sol";
-import {AlienRenderer} from "../../contracts/robinhood/AlienRenderer.sol";
-import {MockERC721CValidator} from "../../contracts/mocks/MockERC721CValidator.sol";
-import {ICreatorToken} from "../../contracts/interfaces/ITransferValidator.sol";
+import {NemesisAlien} from "../../src/robinhood/NemesisAlien.sol";
+import {AlienData} from "../../src/robinhood/AlienData.sol";
+import {AlienRenderer} from "../../src/robinhood/AlienRenderer.sol";
+import {MockERC721CValidator} from "../../src/mocks/MockERC721CValidator.sol";
+import {ICreatorToken} from "../../src/interfaces/ITransferValidator.sol";
 
 /**
  * @title RoyaltyEnforcementTest

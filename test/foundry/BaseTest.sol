@@ -3,22 +3,22 @@ pragma solidity ^0.8.28;
 
 import {Test} from "forge-std/Test.sol";
 
-import {NemesisAlien} from "../../contracts/robinhood/NemesisAlien.sol";
-import {AlienData} from "../../contracts/robinhood/AlienData.sol";
-import {AlienRenderer} from "../../contracts/robinhood/AlienRenderer.sol";
-import {MissionReceiver} from "../../contracts/robinhood/MissionReceiver.sol";
-import {NemesisRedeemer} from "../../contracts/robinhood/NemesisRedeemer.sol";
-import {MockLZEndpoint} from "../../contracts/mocks/MockLZEndpoint.sol";
-import {MockTransferValidator} from "../../contracts/mocks/MockTransferValidator.sol";
-import {MockERC20, MockERC721, MockERC1155} from "../../contracts/mocks/InventoryMocks.sol";
-import {MissionTypes} from "../../contracts/shared/MissionTypes.sol";
-import {IAlienData} from "../../contracts/interfaces/IAlienData.sol";
+import {NemesisAlien} from "../../src/robinhood/NemesisAlien.sol";
+import {AlienData} from "../../src/robinhood/AlienData.sol";
+import {AlienRenderer} from "../../src/robinhood/AlienRenderer.sol";
+import {MissionReceiver} from "../../src/robinhood/MissionReceiver.sol";
+import {NemesisRedeemer} from "../../src/robinhood/NemesisRedeemer.sol";
+import {MockLZEndpoint} from "../../src/mocks/MockLZEndpoint.sol";
+import {MockTransferValidator} from "../../src/mocks/MockTransferValidator.sol";
+import {MockERC20, MockERC721, MockERC1155} from "../../src/mocks/InventoryMocks.sol";
+import {MissionTypes} from "../../src/shared/MissionTypes.sol";
+import {IAlienData} from "../../src/interfaces/IAlienData.sol";
 
 /**
  * @title BaseTest
- * @notice Shared deployment + the sealed-merkle fixture, ported from the Hardhat suite.
+ * @notice Shared deployment + the sealed-merkle fixture.
  *
- * The Tokenbound stack is installed from the same mainnet bytecode dump the Hardhat tests use
+ * The Tokenbound stack is installed from the same mainnet bytecode dump the original tests used
  * (`test/fixtures/tokenbound-robinhood.json`), so the ERC-6551 behaviour exercised here is the
  * real AccountV3 logic rather than a stand-in.
  */

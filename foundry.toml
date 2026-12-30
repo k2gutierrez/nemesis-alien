@@ -1,23 +1,21 @@
 [profile.default]
-# Non-destructive first step of the Hardhat -> Foundry migration: Foundry compiles the
-# existing contracts/ tree in place. Rename to src/ once the Hardhat config is retired.
-src = "contracts"
+src = "src"
 test = "test/foundry"
 script = "script"
 out = "out"
 cache_path = "cache_foundry"
-libs = ["node_modules", "lib"]
+# Dependencies are git submodules in lib/. Imports are remapped in remappings.txt.
+libs = ["lib"]
 
-# Mirrors hardhat.config.ts exactly. viaIR is required: the renderer builds large SVG
-# strings and blows the stack without it.
+# viaIR is required: the renderer builds large SVG strings and blows the stack without it.
 solc_version = "0.8.28"
 evm_version = "cancun"
 optimizer = true
 optimizer_runs = 200
 via_ir = true
 
-# Contracts exceed the 24KB runtime limit on purpose (onchain SVG renderer), same as Hardhat's
-# allowUnlimitedContractSize. Deployment still needs care -- see README.
+# Contracts exceed the 24KB runtime limit on purpose (onchain SVG renderer); deployment
+# therefore needs EIP-170 handling -- see README.
 bytecode_hash = "ipfs"
 
 # The ERC-6551 fixture is loaded with vm.readFile/vm.parseJsonBytes.

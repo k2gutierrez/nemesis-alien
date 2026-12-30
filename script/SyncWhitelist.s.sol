@@ -3,8 +3,8 @@ pragma solidity ^0.8.28;
 
 import {console2} from "forge-std/Script.sol";
 import {Deployment} from "./lib/Deployment.sol";
-import {PremintRegistry} from "../contracts/apechain/PremintRegistry.sol";
-import {NemesisAlien} from "../contracts/robinhood/NemesisAlien.sol";
+import {PremintRegistry} from "../src/apechain/PremintRegistry.sol";
+import {NemesisAlien} from "../src/robinhood/NemesisAlien.sol";
 
 /**
  * @title SyncWhitelist
