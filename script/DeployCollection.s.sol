@@ -53,7 +53,16 @@ contract DeployCollection is Deployment {
 
         AlienData data = new AlienData(deployer);
         AlienRenderer renderer = new AlienRenderer(address(data), "Alien Nemesis");
-        MockERC721CValidator validator = new MockERC721CValidator();
+        // On a real network pass VALIDATOR=<Limit Break validator, e.g. 0xA000027A9B2802E1ddf7000061001e5c005A0000>.
+        // Without it a MockERC721CValidator is deployed: fine for anvil, but NO enforcement.
+        address validatorAddr = vm.envOr("VALIDATOR", address(0));
+        if (validatorAddr == address(0)) {
+            MockERC721CValidator mockValidator = new MockERC721CValidator();
+            validatorAddr = address(mockValidator);
+            console2.log("WARNING: no VALIDATOR env -> deployed MockERC721CValidator (no enforcement)");
+        } else if (validatorAddr.code.length == 0) {
+            revert("VALIDATOR has no code on this chain");
+        }
         // On a real network RH_CCIP_ROUTER is set and the mock is skipped.
         address routerAddr = vm.envOr("RH_CCIP_ROUTER", address(0));
         if (routerAddr == address(0)) {
@@ -62,7 +71,7 @@ contract DeployCollection is Deployment {
         }
 
         NemesisAlien alien = new NemesisAlien(
-            deployer, MAX_SUPPLY, deployer, 500, address(validator), REGISTRY, ACCOUNT_PROXY, ACCOUNT_IMPL, bytes32(0)
+            deployer, MAX_SUPPLY, deployer, 500, validatorAddr, REGISTRY, ACCOUNT_PROXY, ACCOUNT_IMPL, bytes32(0)
         );
 
         uint64 apeSelector = uint64(vm.envOr("APECHAIN_SELECTOR", uint256(APECHAIN_SELECTOR)));
@@ -70,6 +79,12 @@ contract DeployCollection is Deployment {
         MissionReceiver receiver = new MissionReceiver(routerAddr, deployer, address(alien), apeSelector, apeControl);
         NemesisRedeemer redeemer = new NemesisRedeemer(address(alien));
         LocalMissionSimulator sim = new LocalMissionSimulator(address(alien));
+
+        // Optional post-deploy validator policy (owner is the deployer here).
+        uint256 levelRaw = vm.envOr("TRANSFER_SECURITY_LEVEL", uint256(999));
+        if (levelRaw != 999) alien.setTransferSecurityLevel(uint8(levelRaw));
+        uint256 listRaw = vm.envOr("OPERATOR_LIST_ID", uint256(999));
+        if (listRaw != 999) alien.applyOperatorList(uint120(listRaw));
 
         alien.setAlienData(address(data));
         alien.setRenderer(address(renderer));
@@ -128,7 +143,7 @@ contract DeployCollection is Deployment {
         console2.log("deployer        ", deployer);
         console2.log("AlienData       ", address(data));
         console2.log("AlienRenderer   ", address(renderer));
-        console2.log("Validator(721C) ", address(validator));
+        console2.log("Validator(721C) ", validatorAddr);
         console2.log("NemesisAlien    ", address(alien));
         console2.log("MissionReceiver ", address(receiver));
         console2.log("NemesisRedeemer ", address(redeemer));

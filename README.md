@@ -44,6 +44,10 @@ Addresses live in `deployments/deployment.json` (gitignored; shape in `deploymen
 
 ```bash
 make deploy-collection APE_MINT_PRICE=5ether ETH_MINT_PRICE=0.01ether
+#   VALIDATOR defaults to the live Limit Break validator 0xA000027A9B2802E1ddf7000061001e5c005A0000.
+#   Pass VALIDATOR=0 to deploy the mock (anvil). After the deploy, optional:
+#     TRANSFER_SECURITY_LEVEL=<0-9>   OPERATOR_LIST_ID=<id>
+#   Level 3 (the validator's default policy) blocks marketplaces until an operator list is applied.
 make record SCRIPT=DeployCollection.s.sol
 make transport                # CCIP counterparties + route flags + relayer, both chains
 make deploy-wardrobe          # dynamic layers + AlienRendererV2, then setRenderer
