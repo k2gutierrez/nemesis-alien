@@ -159,6 +159,8 @@ TABLE(["Variable", "Meaning"], [
  ["NEXT_PUBLIC_APECHAIN_RPC", "RPC URL for ApeChain"],
  ["NEXT_PUBLIC_ROBINHOOD_RPC", "RPC URL for Robinhood"],
  ["NEXT_PUBLIC_WC_PROJECT_ID", "WalletConnect project id"],
+ ["NEXT_PUBLIC_LOCAL_RPC", "anvil RPC (dev only) — http://127.0.0.1:8545"],
+ ["NEXT_PUBLIC_CCIP_ROUTER", "the mock router address after make deploy-local"],
 ], widths=[55*mm, 123*mm], mono_cols={0})
 NOTE("The wardrobe address and ApeCoin ERC-20 address are not yet in the env writer: add NEXT_PUBLIC_WARDROBE and "
      "NEXT_PUBLIC_APE_TOKEN when building the wardrobe / paid-mint UI. The ApeCoin ERC-20 on Robinhood is "
@@ -314,6 +316,28 @@ P("`settleMutation` verifies the new value against the same merkle root. The cur
   "alternates need a second commitment domain selected by vRNG randomness. Until that ships, do not expose the "
   "Mutation action as working.")
 
+H2("8.8 Transport — CCIP or relayer (read this before wiring a call)")
+P("Every message travels on one of two routes. `Route` is a uint8 enum: **0 = RELAYER** (emergency), "
+  "**1 = CCIP** (primary). Each contract has a `defaultRoute()` that the *old* signatures use; a route only "
+  "works when its flag is on (`ccipEnabled()` / `relayerEnabled()`).")
+B([
+ "**Signatures kept for the frontend:** `quote(id)`, `quoteDispatch(requestId)`, `activate(...6 args)`, "
+ "`dispatch(requestId)`, `quoteRedemption(order, lzOptions)`, `dispatchRedemption(order, lzOptions)` and "
+ "`redeem(alienId, declared, lzOptions)` all still exist and follow `defaultRoute`. **The `lzOptions` bytes "
+ "are ignored.**",
+ "**Route-specific overloads:** `quote(id, route)`, `quoteDispatch(requestId, route)`, `activate(..., timing, route)`, "
+ "`dispatch(requestId, route)`, `quoteRedemption(order, route)`, `dispatchRedemption(order, route)`. "
+ "Call these when the app lets the user pick a route.",
+ "**The message id changed meaning.** `activate`/`dispatch` return `bytes32 messageId` = "
+ "`keccak256(abi.encode(\"MISSION\", payload))` (or `\"REDEMPTION\"`). The `MissionSent` event keeps the same "
+ "topic and the id is in topics[1], so existing `activations(guid)` polling still works. `processed[messageId]` "
+ "blocks any replay, including Feed/First Contact.",
+ "**Fees:** `quote(id, route)` returns `(gemPrice, nativeFee)`. CCIP nativeFee is `router.getFee(...)`; relayer "
+ "nativeFee is the flat `relayFee`. Send that value as `msg.value` exactly (WrongFee otherwise).",
+ "**Before the CCIP ApeChain↔Robinhood lane exists**, route CCIP is not available (no lane): use RELAYER or "
+ "the local mock. Read `ccipEnabled()` / `relayerEnabled()` / `defaultRoute()` at runtime rather than assuming.",
+])
+
 # ---------------------------------------------------------------- 9
 H1("9. Minting")
 P("All mint functions are on NemesisAlien (Robinhood). Read these views first: `maxSupply()`, `totalMinted()`, "
@@ -371,14 +395,18 @@ const item = await readContract({ address: WARDROBE, abi: wardrobeAbi,
 # ---------------------------------------------------------------- 11
 H1("11. Redemption (burn the Alien → get GEM on ApeChain)")
 P("On Robinhood: `NemesisAlien.redeem(uint256 alienId, Asset[] declared, bytes lzOptions)` — payable. "
+  "The `lzOptions` bytes are now ignored (kept for ABI compatibility); the route comes from "
+  "`MissionReceiver.defaultRoute()`. For an explicit route call "
+  "`MissionReceiver.dispatchRedemption(order, route)` (only the Alien may call it). "
   "`Asset` is the tuple `(uint8 kind, address token, uint256 id, uint256 amount)` and describes the ERC-6551 "
   "inventory the caller declares. The token is burned; the payout is `redemptionBase() + energy(alienId) * "
   "redemptionPerEnergy()` and is released by the vault on ApeChain.")
-CODE("""const lzOptions = '0x00030100110100000000000000000000000000030d40' // 200k gas, used by the UI
+CODE("""// legacy form: the bytes argument is ignored and defaultRoute is used
 await writeContract({ address: ALIEN, abi: alienAbi, functionName: 'redeem',
-                      args: [alienId, [], lzOptions], value: quoteNativeFee })
+                      args: [alienId, [], '0x'], value: quoteNativeFee })
 """)
-P("Quote the native fee on the receiver: `quoteRedemption(order, lzOptions)` where `order` is the RedemptionOrder tuple "
+P("Quote the native fee on the receiver: `quoteRedemption(order)` = `quoteRedemption(order, defaultRoute)` (also "
+  "`quoteRedemption(order, route)`), where `order` is the RedemptionOrder tuple "
   "`(uint8 schemaVersion, uint256 redemptionAmount, uint256 alienId, address redeemer, uint64 srcNonce)`. "
   "`NemesisRedeemer.sweepAndRedeem(alienId, items, lzOptions)` is an optional helper that empties the token-bound "
   "account first. Settlement: the vault releases GEM on ApeChain — the frontend only needs to show the burn and the "
@@ -452,7 +480,7 @@ B([
 H1("15. Command cheat-sheet")
 CODE("""cd smart-contracts
 forge build
-forge test                       # the gate: 168 passing, 1 skipped
+forge test                       # the gate: 186 passing, 1 skipped
 
 # deployment order after decisions:
 make deploy-collection APE_MINT_PRICE=5ether ETH_MINT_PRICE=0.01ether WHITELIST_MINT_OPEN=true WHITELIST_MINT_CAP=2
@@ -467,7 +495,15 @@ make vault-fund VAULT_ORE=1000ether
 make env                         # regenerate frontend/.env.local
 make verify                      # is the live deployment wired?
 
-cd ../frontend && npm install && npm run dev""")
+# --- local anvil: both sides + Chainlink CCIP mock (the fast way to try the frontend) ---
+anvil --chain-id 31337           # if 8545 is busy: ANVIL_RPC=http://127.0.0.1:8547
+make deploy-local                # deploys both halves + MockCCIPRouter + Tokenbound, writes frontend/.env.local
+cd ../frontend && npm install && npm run dev
+
+# The anvil account #0 is the deployer/owner: import its key in the wallet.
+#   address 0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266
+#   key     0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80
+# The deploy seeds 12 Aliens (#1..#12) and a 12-token trait root; the vault has 100k mock GEM.""")
 GAP(8)
 P("Everything a frontend needs that is not in this document is in the repository; the contracts are the source of "
   "truth. Read the ABIs from `frontend/src/lib/contracts.ts` and copy them rather than hand-writing signatures.")
