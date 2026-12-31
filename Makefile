@@ -34,6 +34,9 @@ DEPLOY_FILE  ?= deployments/deployment.json
 APE_TOKEN       ?= 0x8f86a15EC17cb3369d8b3E666dAdBC11daA82b79
 APE_MINT_PRICE  ?= 0
 ETH_MINT_PRICE  ?= 0
+# per-wallet caps for the paid mints; 0 = unlimited
+APE_MINT_CAP    ?= 0
+ETH_MINT_CAP    ?= 0
 WHITELIST_MINT_CAP ?= 0
 # Limit Break transfer validator on Robinhood mainnet. Pass VALIDATOR=0 to deploy the mock instead.
 VALIDATOR ?= 0xA000027A9B2802E1ddf7000061001e5c005A0000
@@ -158,8 +161,9 @@ deploy-collection: ## deploy the collection on Robinhood (APE_TOKEN, APE_MINT_PR
 	  $(if $(TRANSFER_SECURITY_LEVEL),TRANSFER_SECURITY_LEVEL=$(TRANSFER_SECURITY_LEVEL),) \
 	  $(if $(OPERATOR_LIST_ID),OPERATOR_LIST_ID=$(OPERATOR_LIST_ID),) \
 	  TRAIT_ROOT=$$(cd ../frontend && node scripts/build-trait-table.mjs 12) \
-	  OPEN_MINT=$(or $(OPEN_MINT),true) OPEN_MINT_CAP=$(or $(OPEN_MINT_CAP),2) \
+	  OPEN_MINT=$(or $(OPEN_MINT),false) OPEN_MINT_CAP=$(or $(OPEN_MINT_CAP),2) \
 	  APE_TOKEN=$(APE_TOKEN) APE_MINT_PRICE=$(APE_MINT_PRICE) ETH_MINT_PRICE=$(ETH_MINT_PRICE) \
+	  APE_MINT_CAP=$(APE_MINT_CAP) ETH_MINT_CAP=$(ETH_MINT_CAP) \
 	  WHITELIST_MINT_OPEN=$(WHITELIST_MINT_OPEN) WHITELIST_MINT_CAP=$(WHITELIST_MINT_CAP) \
 	  MINT_TREASURY=$(or $(MINT_TREASURY),$(SENDER)) \
 	  SENDER=$(SENDER) \

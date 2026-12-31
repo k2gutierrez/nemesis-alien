@@ -342,16 +342,24 @@ B([
 H1("9. Minting")
 P("All mint functions are on NemesisAlien (Robinhood). Read these views first: `maxSupply()`, `totalMinted()`, "
   "`openMint()`, `openMintCap()`, `openMinted(addr)`, `whitelistMintOpen()`, `whitelistMintCap()`, "
-  "`whitelistMinted(addr)`, `whitelisted(addr)`, `apeToken()`, `apeMintPrice()`, `ethMintPrice()`.")
+  "`whitelistMinted(addr)`, `whitelisted(addr)`, `apeToken()`, `apeMintPrice()`, `ethMintPrice()`, "
+  "`apeMintCap()`, `ethMintCap()`, `apeMinted(addr)`, `ethMinted(addr)`, `mintPaused()`.")
 TABLE(["Path", "Call", "Condition / cost"], [
  ["free open", "batchMint(address to, uint256 qty)", "openMint == true; per-address cap openMinted[to] + qty <= openMintCap (free)"],
  ["whitelist", "mintWhitelist(uint256 qty)", "whitelistMintOpen && whitelisted[caller]; qty + whitelistMinted <= whitelistMintCap; free"],
- ["ApeCoin", "mintWithApe(uint256 qty)", "apeMintPrice > 0; ERC-20 approve the Alien for qty*apeMintPrice; token = apeToken() (ApeCoin 0x8f86…2b79)"],
- ["native ETH", "mintWithEth(uint256 qty)", "ethMintPrice > 0; send msg.value == qty*ethMintPrice exactly (WrongValue otherwise)"],
+ ["ApeCoin", "mintWithApe(uint256 qty)", "apeMintPrice > 0; approve the Alien for qty*apeMintPrice; apeMintCap (0 = unlimited) caps apeMinted[caller] per wallet"],
+ ["native ETH", "mintWithEth(uint256 qty)", "ethMintPrice > 0; msg.value == qty*ethMintPrice exactly; ethMintCap (0 = unlimited) caps ethMinted[caller] per wallet"],
 ], widths=[18*mm, 44*mm, 117*mm])
 P("Every paid path reverts when its price is 0 (ApeMintClosed / EthMintClosed) — 0 means closed, not free. All "
   "paths respect maxSupply and a per-call limit of 50. Whitelist and paid mints do not consume the free open-mint "
   "allowance (`openMinted`). `batchMint` is also the minter path: any address with `isMinter` can mint any quantity.")
+P("**Owner levers:** `setMintPaused(true)` blocks ALL five mint paths (batchMint, whitelist, ApeCoin, native, "
+  "attestation) in one call; every change defaults to closed: openMint=false, whitelistMintOpen=false, both paid "
+  "prices 0. Per-wallet caps: setApeMintCap(n) / setEthMintCap(n); 0 = unlimited (default). Counters are per "
+  "wallet and never reset within the deployment. The deploy Makefile defaults OPEN_MINT=false.")
+P("Whitelist: `mintWhitelist` needs BOTH `whitelistMintOpen == true` and `whitelisted[msg.sender] == true`. An open "
+  "whitelist with an empty list lets NOBODY mint (NotWhitelisted). Only the owner adds addresses with "
+  "`addWhitelist(address[])`.")
 CODE("""// paid ApeCoin path (approve first)
 await writeContract({ address: GEM_APE, abi: erc20Abi, functionName: 'approve',
                       args: [ALIEN, qty * apeMintPrice] })
@@ -470,7 +478,7 @@ B([
   "deploy env names.",
  "**Wardrobe catalogue** is empty until the owner runs the items script (`make wardrobe-items` with "
   "script/data/wardrobe-items.json). The wardrobe address appears in deployment.json only after deploy-wardrobe.",
- "**Foundry only.** The Hardhat/TypeScript suite was removed; `forge test` (168 passing) is the gate.",
+ "**Foundry only.** The Hardhat/TypeScript suite was removed; `forge test` (195 passing) is the gate.",
  "**Costs**: CCIP fees are quoted live with router.getFee; the relayer route has a flat relayFee. "
   "of testing; quote it fresh). Redemption goes the other way and is cheap (~0.0008 ETH at test time).",
  "Not audited externally. The repo is the source of truth; this PDF describes the code as of the commit above."
@@ -480,7 +488,7 @@ B([
 H1("15. Command cheat-sheet")
 CODE("""cd smart-contracts
 forge build
-forge test                       # the gate: 186 passing, 1 skipped
+forge test                       # the gate: 195 passing, 1 skipped
 
 # deployment order after decisions:
 make deploy-collection APE_MINT_PRICE=5ether ETH_MINT_PRICE=0.01ether WHITELIST_MINT_OPEN=true WHITELIST_MINT_CAP=2

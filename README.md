@@ -87,6 +87,11 @@ If port 8545 is busy: `make deploy-local ANVIL_RPC=http://127.0.0.1:8547`.
   `NemesisAlien.addWhitelist(address[])` — no cross-chain message — then opens `mintWhitelist`.
 - Mint paths: free open mint (`openMint` + `openMintCap`), free whitelist mint, paid in the
   ApeCoin ERC-20 (`mintWithApe`) or native ETH (`mintWithEth`). A price of 0 closes the path.
+  Per-wallet caps for the paid paths: `apeMintCap` / `ethMintCap` (`0` = unlimited), counters
+  `apeMinted(addr)` / `ethMinted(addr)`. One global kill switch: `setMintPaused(true)` blocks all
+  five mint paths. Only the owner flips any of these. `make deploy-collection` starts with
+  `OPEN_MINT=false`; `mintWhitelist` needs an address on the list (an empty open whitelist lets
+  nobody in).
 - GEM has no burn function on ApeChain, so a burn is a transfer to an immutable sink.
 
 ## Frontend handoff

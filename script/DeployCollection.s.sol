@@ -113,10 +113,14 @@ contract DeployCollection is Deployment {
                 uint256(vm.envOr("APE_MINT_PRICE", uint256(0))),
                 vm.envOr("MINT_TREASURY", deployer)
             );
+            uint256 apeCap = vm.envOr("APE_MINT_CAP", uint256(0));
+            if (apeCap != 0) alien.setApeMintCap(apeCap);
         }
         uint256 ethPrice = vm.envOr("ETH_MINT_PRICE", uint256(0));
         if (ethPrice != 0) {
             alien.setEthMint(ethPrice, vm.envOr("MINT_TREASURY", deployer));
+            uint256 ethCap = vm.envOr("ETH_MINT_CAP", uint256(0));
+            if (ethCap != 0) alien.setEthMintCap(ethCap);
         }
 
         _seedArt(data, SEED_SUPPLY);

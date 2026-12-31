@@ -118,6 +118,16 @@ contract NemesisAlien is ERC721A, Ownable2Step, ERC2981, ICreatorToken, NemesisI
     uint256 public ethMintPrice;
     /// @notice Where both paid mints (APE and native) send their money.
     address public mintTreasury;
+    /// @notice Per-wallet cap for mintWithApe. 0 = unlimited.
+    uint256 public apeMintCap;
+    /// @notice Per-wallet cap for mintWithEth. 0 = unlimited.
+    uint256 public ethMintCap;
+    /// @notice Aliens already bought per wallet in the ApeCoin paid mint.
+    mapping(address => uint256) public apeMinted;
+    /// @notice Aliens already bought per wallet in the native paid mint.
+    mapping(address => uint256) public ethMinted;
+    /// @notice One owner switch that closes every mint path at once.
+    bool public mintPaused;
 
     // ---------------------------------------------------------------------
     // Sealed trait commitment
@@ -197,6 +207,9 @@ contract NemesisAlien is ERC721A, Ownable2Step, ERC2981, ICreatorToken, NemesisI
     event ApeMintSet(address indexed token, uint256 price, address indexed treasury);
     event MintedWithApe(address indexed to, uint256 qty, uint256 paid);
     event EthMintSet(uint256 price, address indexed treasury);
+    event ApeMintCapSet(uint256 cap);
+    event EthMintCapSet(uint256 cap);
+    event MintPausedSet(bool paused);
     event MintedWithEth(address indexed to, uint256 qty, uint256 paid);
     event EconomicsUpdated(uint256 gemPerEnergy, uint256 awakened, uint256 evolved, uint256 unlockThreshold);
     event TraitRootSealed();
@@ -227,6 +240,9 @@ contract NemesisAlien is ERC721A, Ownable2Step, ERC2981, ICreatorToken, NemesisI
     error NotWhitelisted(address account);
     error WhitelistCapExceeded(address to, uint256 cap);
     error EthMintClosed();
+    error ApeMintCapExceeded(address to, uint256 cap);
+    error EthMintCapExceeded(address to, uint256 cap);
+    error MintPaused();
     error WrongValue(uint256 expected, uint256 got);
     error CategoryLocked(uint8 categoryId);
     error AttestationExpired();
@@ -245,6 +261,12 @@ contract NemesisAlien is ERC721A, Ownable2Step, ERC2981, ICreatorToken, NemesisI
 
     modifier onlyMissionReceiver() {
         if (msg.sender != missionReceiver) revert OnlyMissionReceiver();
+        _;
+    }
+
+    /// @notice One switch that closes every mint path (batchMint included).
+    modifier whenMintNotPaused() {
+        if (mintPaused) revert MintPaused();
         _;
     }
 
@@ -283,7 +305,7 @@ contract NemesisAlien is ERC721A, Ownable2Step, ERC2981, ICreatorToken, NemesisI
      *      Minting never costs GEM. GEM is burned by activations on ApeChain, which is what the
      *      traits are paid for; the mint is distribution, not the sink.
      */
-    function batchMint(address to, uint256 qty) external {
+    function batchMint(address to, uint256 qty) external whenMintNotPaused {
         if (isMinter[msg.sender]) {
             _guardedMint(to, qty);
             return;
@@ -301,11 +323,15 @@ contract NemesisAlien is ERC721A, Ownable2Step, ERC2981, ICreatorToken, NemesisI
      *      and is paid straight to `mintTreasury`. `setApeMint(..., price = 0)` closes it.
      *      Unlike batchMint this does not consume the free-mint allowance.
      */
-    function mintWithApe(uint256 qty) external nonReentrant {
+    function mintWithApe(uint256 qty) external nonReentrant whenMintNotPaused {
         if (apeMintPrice == 0 || address(apeToken) == address(0)) revert ApeMintClosed();
         if (qty == 0) revert EmptyBatch();
         if (qty > MAX_BATCH) revert BatchTooLarge();
         if (_totalMinted() + qty > maxSupply) revert MaxSupplyExceeded();
+
+        uint256 cap = apeMintCap;
+        if (cap != 0 && apeMinted[msg.sender] + qty > cap) revert ApeMintCapExceeded(msg.sender, cap);
+        apeMinted[msg.sender] += qty;
 
         uint256 cost = qty * apeMintPrice;
         apeToken.safeTransferFrom(msg.sender, mintTreasury, cost);
@@ -318,11 +344,15 @@ contract NemesisAlien is ERC721A, Ownable2Step, ERC2981, ICreatorToken, NemesisI
      * @dev Same rules as mintWithApe: public, supply-bound, max 50 per call, no per-address cap.
      *      The exact price must be sent: a wrong value reverts instead of keeping the surplus.
      */
-    function mintWithEth(uint256 qty) external payable nonReentrant {
+    function mintWithEth(uint256 qty) external payable nonReentrant whenMintNotPaused {
         if (ethMintPrice == 0) revert EthMintClosed();
         if (qty == 0) revert EmptyBatch();
         if (qty > MAX_BATCH) revert BatchTooLarge();
         if (_totalMinted() + qty > maxSupply) revert MaxSupplyExceeded();
+
+        uint256 cap = ethMintCap;
+        if (cap != 0 && ethMinted[msg.sender] + qty > cap) revert EthMintCapExceeded(msg.sender, cap);
+        ethMinted[msg.sender] += qty;
 
         uint256 cost = qty * ethMintPrice;
         if (msg.value != cost) revert WrongValue(cost, msg.value);
@@ -349,6 +379,25 @@ contract NemesisAlien is ERC721A, Ownable2Step, ERC2981, ICreatorToken, NemesisI
         apeMintPrice = price;
         mintTreasury = treasury_;
         emit ApeMintSet(token, price, treasury_);
+    }
+
+    /// @notice Per-wallet cap for the ApeCoin paid mint. 0 = unlimited.
+    function setApeMintCap(uint256 cap) external onlyOwner {
+        apeMintCap = cap;
+        emit ApeMintCapSet(cap);
+    }
+
+    /// @notice Per-wallet cap for the native paid mint. 0 = unlimited.
+    function setEthMintCap(uint256 cap) external onlyOwner {
+        ethMintCap = cap;
+        emit EthMintCapSet(cap);
+    }
+
+    /// @notice Close (true) or reopen (false) every mint path in one call: batchMint, whitelist,
+    ///         ApeCoin, native and attestation. Owner-only.
+    function setMintPaused(bool paused_) external onlyOwner {
+        mintPaused = paused_;
+        emit MintPausedSet(paused_);
     }
 
     // ---------------------------------------------------------------------
@@ -389,7 +438,7 @@ contract NemesisAlien is ERC721A, Ownable2Step, ERC2981, ICreatorToken, NemesisI
      * @notice Premint: a whitelisted address mints up to `whitelistMintCap` Aliens. Free — the
      *         price of the list was the GEM burned on ApeChain. This side only checks the list.
      */
-    function mintWhitelist(uint256 qty) external nonReentrant {
+    function mintWhitelist(uint256 qty) external nonReentrant whenMintNotPaused {
         if (!whitelistMintOpen) revert WhitelistMintClosed();
         if (!whitelisted[msg.sender]) revert NotWhitelisted(msg.sender);
         if (qty == 0) revert EmptyBatch();
@@ -443,7 +492,7 @@ contract NemesisAlien is ERC721A, Ownable2Step, ERC2981, ICreatorToken, NemesisI
      *      list is what the source chain locked; it is bound into the signature for audit and
      *      for the relayer's own bookkeeping, not used to choose ids here.
      */
-    function batchMintWithAttestation(Attestation calldata a) external {
+    function batchMintWithAttestation(Attestation calldata a) external whenMintNotPaused {
         if (a.tokenIds.length == 0) revert EmptyBatch();
         if (block.timestamp > a.expiry) revert AttestationExpired();
         if (usedNonce[a.nonce]) revert AttestationUsed();
